@@ -91,7 +91,21 @@ interface Particle {
   vy: number
 }
 
-export function startHero(canvas: HTMLCanvasElement): () => void {
+/* Read-only view of the source cloud as last drawn, in canvas pixels.
+   Used by the page's exit transition to pick up these exact points;
+   it does not affect the simulation or the drawing. */
+export interface HeroSnapshot {
+  x: Float32Array
+  y: Float32Array
+  depth: Float32Array
+  locked: Uint8Array
+}
+
+export interface HeroTap {
+  snapshot?: () => HeroSnapshot
+}
+
+export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return () => undefined
 
@@ -488,6 +502,25 @@ export function startHero(canvas: HTMLCanvasElement): () => void {
   tiltTarget.addEventListener('pointerleave', onPointerLeave)
   document.addEventListener('visibilitychange', onVisibility)
   reduced.addEventListener('change', onMotionChange)
+
+  if (tap) {
+    tap.snapshot = () => {
+      const n = projSrc.length
+      const out: HeroSnapshot = {
+        x: new Float32Array(n),
+        y: new Float32Array(n),
+        depth: new Float32Array(n),
+        locked: new Uint8Array(n),
+      }
+      for (let i = 0; i < n; i++) {
+        out.x[i] = projSrc[i].x
+        out.y[i] = projSrc[i].y
+        out.depth[i] = projSrc[i].depth
+        out.locked[i] = sim.locked[i] ? 1 : 0
+      }
+      return out
+    }
+  }
 
   resize()
   applyMotionPreference()

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { GitHubIcon, LinkedInIcon, ResumeIcon } from './Icons'
+import { getLenis, reducedMotion } from '../motion/motion'
 import './nav.css'
 
 const LINKS = [
@@ -12,50 +13,77 @@ const LINKS = [
 
 export default function Nav() {
   const [open, setOpen] = useState(false)
-  const progressRef = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState<string | null>(null)
+  const [solid, setSolid] = useState(false)
 
-  // Thin gradient bar under the nav tracks scroll progress
+  // Active section and nav fill, from one scroll read per frame
   useEffect(() => {
     let raf = 0
-    const onScroll = () => {
-      if (raf) return
-      raf = requestAnimationFrame(() => {
-        raf = 0
-        const doc = document.documentElement
-        const max = doc.scrollHeight - doc.clientHeight
-        const p = max > 0 ? doc.scrollTop / max : 0
-        progressRef.current?.style.setProperty('transform', `scaleX(${p})`)
-      })
+    const ids = LINKS.map((l) => l.href)
+    const update = (): void => {
+      raf = 0
+      const line = window.innerHeight * 0.4
+      let current: string | null = null
+      for (const id of ids) {
+        const el = document.querySelector(id)
+        if (el && el.getBoundingClientRect().top <= line) current = id
+      }
+      const doc = document.documentElement
+      if (window.scrollY + window.innerHeight >= doc.scrollHeight - 4) current = ids[ids.length - 1]
+      setActive(current)
+
+      // Transparent over the hero and its exit; solid once content arrives.
+      // Without the exit (reduced motion) the hero copy scrolls under the
+      // bar, so it turns solid as soon as the page moves.
+      const about = document.querySelector('#about')
+      const navH = parseFloat(getComputedStyle(doc).getPropertyValue('--nav-h')) || 56
+      const reached = !!about && about.getBoundingClientRect().top <= navH
+      setSolid(reached || (reducedMotion() && window.scrollY > 4))
     }
-    onScroll()
+    const onScroll = (): void => {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+    update()
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
     return () => {
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
       cancelAnimationFrame(raf)
     }
   }, [])
 
-  // Close the mobile menu when a link is chosen or on escape
+  // The open menu holds the page still and closes on escape
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => {
+    const lenis = getLenis()
+    lenis?.stop()
+    const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') setOpen(false)
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      lenis?.start()
+      window.removeEventListener('keydown', onKey)
+    }
   }, [open])
 
   return (
-    <header className="nav">
-      <div className="nav__inner container">
+    <header className={`nav ${solid || open ? 'is-solid' : ''}`}>
+      <div className="nav__inner wrap">
         <a className="nav__brand" href="#top" aria-label="Praneel Magapu, back to top">
-          <span className="nav__brand-mark" aria-hidden="true" />
           pm
         </a>
 
-        <nav className={`nav__links ${open ? 'is-open' : ''}`} aria-label="Site sections">
+        <nav id="site-nav" className={`nav__links ${open ? 'is-open' : ''}`} aria-label="Site sections">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="nav__link" onClick={() => setOpen(false)}>
+            <a
+              key={l.href}
+              href={l.href}
+              className="nav__link"
+              aria-current={active === l.href ? 'true' : undefined}
+              onClick={() => setOpen(false)}
+            >
               {l.label}
             </a>
           ))}
@@ -70,7 +98,7 @@ export default function Nav() {
             aria-label="GitHub profile"
             title="GitHub"
           >
-            <GitHubIcon />
+            <GitHubIcon size={18} />
           </a>
           <a
             className="nav__icon"
@@ -80,7 +108,7 @@ export default function Nav() {
             aria-label="LinkedIn profile"
             title="LinkedIn"
           >
-            <LinkedInIcon />
+            <LinkedInIcon size={18} />
           </a>
           <a
             className="nav__icon"
@@ -90,13 +118,13 @@ export default function Nav() {
             aria-label="Resume PDF"
             title="Resume"
           >
-            <ResumeIcon />
+            <ResumeIcon size={18} />
           </a>
           <button
             className="nav__burger"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
-            aria-controls="mobile-nav"
+            aria-controls="site-nav"
             aria-label={open ? 'Close menu' : 'Open menu'}
           >
             <span className={`nav__burger-bar ${open ? 'is-x1' : ''}`} />
@@ -104,7 +132,6 @@ export default function Nav() {
           </button>
         </div>
       </div>
-      <div className="nav__progress" ref={progressRef} aria-hidden="true" />
     </header>
   )
 }

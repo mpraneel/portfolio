@@ -1,44 +1,224 @@
-import { useEffect, useRef } from 'react'
-import { startHero } from '../hero/render'
-import { ResumeIcon } from './Icons'
+import { useEffect, useRef, useState } from 'react'
+import { startHero, type HeroTap } from '../hero/render'
+import { HANDOFF, type Field } from '../scene/field'
+import { pickScene, type SceneName } from '../scene/scenes'
+import { EASE, REVEAL_DISTANCE, ScrollTrigger, gsap, reducedMotion } from '../motion/motion'
 import './hero.css'
 
-export default function Hero() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+/*
+  The hero, and its exit. The ICP scene itself lives in src/hero and is
+  untouched; this component pins the hero for about one viewport of
+  scroll, fades the copy, freezes the scene, and hands its exact points
+  to the page field, which settles them into a scene picked at random
+  each time: the Earth, a flood map, a robot arm, or a rocket. The hero
+  loop stays paused while the field has its points, and restarts when
+  the visitor scrolls back to the top.
+*/
 
+type Key = 'accent' | 'gray' | 'ring'
+
+/* What each scene is, how to read it, and why it is here */
+const CAPTIONS: Record<SceneName, { title: string; legend: [Key, string][]; note: string }> = {
+  earth: {
+    title: 'the earth from orbit, the vantage point of the satellite imagery I work with',
+    legend: [
+      ['accent', 'land'],
+      ['gray', 'ocean'],
+      ['ring', 'raleigh, nc'],
+    ],
+    note: 'about 2,800 points, slowly turning',
+  },
+  flood: {
+    title: "flood mapping from satellite radar, the focus of my research in NC State's GAEC Lab",
+    legend: [
+      ['accent', 'floodwater'],
+      ['gray', 'dry land'],
+    ],
+    note: 'an illustrative tile drawn as points, one per pixel',
+  },
+  robot: {
+    title: 'a 5-dof robot arm, like the ROS 2 manipulator from my robotics coursework',
+    legend: [
+      ['accent', 'arm'],
+      ['gray', 'reach and planned path'],
+    ],
+    note: 'forward kinematics, link by link',
+  },
+  rocket: {
+    title: 'a liquid rocket on a hot-fire test stand, like the engine tests I built telemetry for',
+    legend: [
+      ['accent', 'vehicle'],
+      ['gray', 'test stand and exhaust'],
+    ],
+    note: "NC State's Liquid Rocketry Lab",
+  },
+}
+
+const PIN_LENGTH = '+=110%'
+/* Share of the pin spent resolving; the rest holds the finished tile */
+const SNAP_END = 0.8
+/* The pin's progress sits a hair above zero at the very top, so the
+   handoff uses a small threshold in both directions */
+const HANDOFF_AT = 0.003
+
+export default function Hero({ field }: { field: Field | null }) {
+  const sectionRef = useRef<HTMLElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const loop = useRef<{ pause: () => void; resume: () => void } | null>(null)
+  const tap = useRef<HeroTap>({})
+  const [scene, setScene] = useState<SceneName>('flood')
+
+  // Hero loop, with pause and resume for the exit
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    return startHero(canvas)
+    let stop: (() => void) | null = startHero(canvas, tap.current)
+    loop.current = {
+      pause: () => {
+        stop?.()
+        stop = null
+      },
+      resume: () => {
+        if (!stop) stop = startHero(canvas, tap.current)
+      },
+    }
+    return () => {
+      stop?.()
+      loop.current = null
+    }
   }, [])
 
-  return (
-    <section className="hero" id="top" data-hero-tilt>
-      <canvas ref={canvasRef} className="hero__bg" aria-hidden="true" />
+  useEffect(() => {
+    const section = sectionRef.current
+    const about = document.getElementById('about')
+    if (!section || !about || !field) return
 
-      <div className="hero__inner container">
+    const ctx = gsap.context(() => {
+      // With reduced motion the field simply shows its final state
+      if (reducedMotion()) return
+
+      // Once the pin releases, the tile rides up with the hero, and thins
+      // into the sparse field as About comes in
+      field.setAnchor(section)
+      const thin = { t: 0 }
+      gsap.to(thin, {
+        t: 1,
+        ease: 'none',
+        scrollTrigger: { trigger: about, start: 'top 85%', end: 'top 25%', scrub: 0.6 },
+        onUpdate: () => {
+          field.setThin(thin.t)
+          // The caption goes with its tile
+          gsap.set('.hero__tile-caption-inner', { opacity: 1 - Math.min(1, thin.t * 2.5) })
+        },
+      })
+
+      const state = { m: 0 }
+      let handedOff = false
+      const tl = gsap.timeline({
+        defaults: { ease: 'none' },
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: PIN_LENGTH,
+          pin: true,
+          scrub: 0.6,
+          // Measure the pin before triggers below it that were created earlier
+          refreshPriority: 1,
+        },
+      })
+
+      tl.to(
+        '.hero__copy > *',
+        { y: -REVEAL_DISTANCE, opacity: 0, ease: EASE, stagger: 0.012, duration: 0.12 },
+        0,
+      )
+        .to('.hero__caption--icp', { opacity: 0, duration: 0.06 }, 0)
+        // The field draws the same points over this stretch, so the two cross-fade
+        .to('.hero__canvas', { opacity: 0, duration: SNAP_END * HANDOFF }, 0)
+        .to(
+          state,
+          {
+            m: 1,
+            duration: SNAP_END,
+            onUpdate: () => {
+              if (state.m > HANDOFF_AT && !handedOff) {
+                // Freeze the scene and pass its exact points along
+                handedOff = true
+                // A different scene each time the visitor scrolls out
+                const snapshot = tap.current.snapshot?.() ?? null
+                const next = pickScene()
+                loop.current?.pause()
+                field.begin(snapshot, next)
+                setScene(next)
+              } else if (state.m <= HANDOFF_AT && handedOff) {
+                handedOff = false
+                field.end()
+                loop.current?.resume()
+              }
+              field.setResolve(state.m)
+            },
+          },
+          0,
+        )
+        // Caption once the water has settled, then hold the tile
+        .fromTo(
+          '.hero__tile-caption',
+          { opacity: 0, y: REVEAL_DISTANCE },
+          { opacity: 1, y: 0, ease: EASE, duration: 0.1 },
+          SNAP_END,
+        )
+        .to({}, { duration: 1 - SNAP_END - 0.1 })
+    }, section)
+    ScrollTrigger.refresh()
+
+    return () => {
+      field.setAnchor(null)
+      ctx.revert()
+    }
+  }, [field])
+
+  return (
+    <section className="hero" id="top" ref={sectionRef} data-hero-tilt>
+      <canvas ref={canvasRef} className="hero__canvas" aria-hidden="true" />
+
+      <div className="hero__inner wrap">
         <div className="hero__copy">
-          <p className="mono-label">Software Engineer</p>
-          <h1 className="hero__headline accent-text">
+          <p className="mono">Software Engineer</p>
+          <h1 className="hero__name">
             Praneel
             <br />
             Magapu
           </h1>
           <p className="hero__tagline">Building software across systems and intelligence.</p>
-          <div className="hero__cta">
-            <a className="btn btn--primary" href="#projects">
-              View projects
-            </a>
-            <a className="btn btn--ghost" href="/Praneel_Magapu_Resume.pdf" target="_blank" rel="noreferrer">
-              <ResumeIcon size={16} />
+          <p className="hero__links">
+            <a href="#projects">View projects</a>
+            <a href="/Praneel_Magapu_Resume.pdf" target="_blank" rel="noreferrer">
               Resume
             </a>
-          </div>
-          <p className="hero__stack mono-label">C++ / Python / Java / AI &amp; ML</p>
+          </p>
+          <p className="hero__stack mono">C++ / Python / Java / AI &amp; ML</p>
         </div>
       </div>
 
-      <p className="hero__caption mono-label">ICP point cloud registration</p>
+      <div className="hero__foot wrap" aria-hidden="true">
+        <p className="hero__caption--icp mono">ICP point cloud registration</p>
+      </div>
+
+      {/* Sits under the scene the field draws; hero.css mirrors its placement */}
+      <div className="hero__tile-caption">
+        <div className="hero__tile-caption-inner">
+          <p className="mono">{CAPTIONS[scene].title}</p>
+          <p className="hero__legend mono">
+            {CAPTIONS[scene].legend.map(([key, label]) => (
+              <span key={label} className="hero__legend-item">
+                <span className={`hero__key hero__key--${key}`} aria-hidden="true" />
+                {label}
+              </span>
+            ))}
+            <span className="hero__legend-note">· {CAPTIONS[scene].note}</span>
+          </p>
+        </div>
+      </div>
     </section>
   )
 }

@@ -1,3 +1,5 @@
+import FigureCanvas from '../figures/FigureCanvas'
+import type { ShapeName } from '../figures/shapes'
 import './experience.css'
 
 interface Role {
@@ -5,6 +7,8 @@ interface Role {
   title: string
   dates: string
   points: string[]
+  /* Optional small figure under the points, with a mono caption */
+  figure?: { shape: ShapeName; caption: string }
 }
 
 const ROLES: Role[] = [
@@ -12,6 +16,7 @@ const ROLES: Role[] = [
     org: 'GAEC Lab, NC State Center for Geospatial Analytics',
     title: 'Undergraduate Research Assistant',
     dates: 'Aug 2026 to May 2027',
+    figure: { shape: 'flood', caption: 'sentinel-1 flood extent, points settling into water' },
     points: [
       'Selected for I-GROUP, a competitive, funded, year-long undergraduate research appointment (about 120 applicants), advised by Dr. Mirela Tulbure.',
       "Co-authored a TerraMind flood-mapping paper submitted to a Remote Sensing of Environment special issue, fine-tuning IBM/ESA's 103M-parameter foundation model across radar, optical, and multimodal inputs and evaluating it against U-Net and Otsu baselines on event-disjoint splits rebuilt after finding flood-event leakage in the published Sen1Floods11 splits.",
@@ -72,30 +77,53 @@ const ROLES: Role[] = [
 
 export default function Experience() {
   return (
-    <section className="experience" id="experience">
-      <div className="container">
-        <p className="mono-label">03 &middot; Where I have worked</p>
-        <h2 className="experience__heading">Experience</h2>
+    <section className="section experience" id="experience">
+      <div className="wrap">
+        <div className="grid">
+          <div className="section__head">
+            <h2 className="section__title" data-reveal>
+              Experience
+              <span className="section__title-sub">Where I have worked</span>
+            </h2>
+          </div>
 
-        <ol className="timeline">
-          {ROLES.map((r) => (
-            <li key={r.org} className="timeline__item">
-              <span className="timeline__dot" aria-hidden="true" />
-              <div className="timeline__card">
-                <div className="timeline__head">
-                  <h3 className="timeline__org">{r.org}</h3>
-                  {r.dates && <span className="timeline__dates mono-label">{r.dates}</span>}
+          <ol className="timeline">
+            {ROLES.map((r) => (
+              <li key={r.org} className="timeline__item">
+                {r.dates && (
+                  <p className="timeline__dates mono" data-reveal>
+                    {r.dates}
+                  </p>
+                )}
+                <div className="timeline__body">
+                  <h3 className="timeline__title" data-reveal>
+                    {r.title}
+                  </h3>
+                  <p className="timeline__org" data-reveal>
+                    {r.org}
+                  </p>
+                  <ul className="timeline__points">
+                    {r.points.map((p) => (
+                      <li key={p} data-reveal>
+                        {p}
+                      </li>
+                    ))}
+                  </ul>
+                  {r.figure && (
+                    <figure className="timeline__figure">
+                      <FigureCanvas
+                        shape={r.figure.shape}
+                        label={r.figure.caption}
+                        className="timeline__canvas"
+                      />
+                      <figcaption className="timeline__caption mono">{r.figure.caption}</figcaption>
+                    </figure>
+                  )}
                 </div>
-                <p className="timeline__title">{r.title}</p>
-                <ul className="timeline__points">
-                  {r.points.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
-              </div>
-            </li>
-          ))}
-        </ol>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   )

@@ -1,84 +1,90 @@
 /*
-  Design tokens. One theme: warm charcoal base, amber-to-coral
-  accent, layered elevation.
+  Design tokens.
+  Concept: noise resolving into structure.
 */
 
 :root {
-  /* Surfaces, deep with a warm undertone rather than flat gray */
-  --bg-0: #0f0b0d;
-  --bg-1: #171114;
-  --bg-2: #201820;
-  --bg-3: #2a1f28;
-
-  /* Text */
-  --text-1: #f4ede5;
-  --text-2: #b3a69e;
-  --text-3: #7d716b;
-
-  /* Accent: warm amber into coral */
-  --accent-1: #ffb35c;
-  --accent-2: #ff6b5e;
-  --accent-solid: #ffa14e;
-  --accent-ink: #1a0f08;
-  --accent-grad: linear-gradient(120deg, var(--accent-1), var(--accent-2));
-
-  /* Lines and edges */
-  --edge: rgba(244, 237, 229, 0.08);
-  --edge-strong: rgba(244, 237, 229, 0.14);
-  --edge-lit: rgba(255, 179, 92, 0.35);
-
-  /* Elevation: soft layered shadows plus a faint top light */
-  --shadow-1:
-    0 1px 2px rgba(0, 0, 0, 0.4),
-    0 4px 12px rgba(0, 0, 0, 0.35);
-  --shadow-2:
-    0 2px 4px rgba(0, 0, 0, 0.45),
-    0 12px 32px rgba(0, 0, 0, 0.45);
-  --shadow-3:
-    0 4px 8px rgba(0, 0, 0, 0.5),
-    0 24px 64px rgba(0, 0, 0, 0.55);
-  --top-light: inset 0 1px 0 rgba(255, 245, 235, 0.06);
-
-  /* Canvas colors for the hero animation */
-  --pt-ref: rgba(179, 166, 158, 0.5);
-  --pt-src: #ff8a5e;
-  --pt-locked: #ffc46b;
-  --pt-line: rgba(255, 138, 94, 0.28);
-  --pt-ambient: rgba(210, 195, 185, 0.55);
-  --pt-link: rgba(210, 195, 185, 0.16);
-  --pt-far: #ff5f70;
-
-  --nav-bg: rgba(15, 11, 13, 0.72);
-
   color-scheme: dark;
 
-  /* Type */
-  --font-display: 'Clash Display', 'Inter', system-ui, sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+  /* ---- Color ---------------------------------------------------- */
+  --ink: #0b0d10;          /* page base */
+  --surface: #12151a;      /* raised areas, used sparingly */
+  --hairline: #1f242b;     /* 1px rules in place of boxes */
 
-  /* Scale */
-  --step--1: clamp(0.8rem, 0.78rem + 0.1vw, 0.85rem);
-  --step-0: clamp(0.95rem, 0.9rem + 0.2vw, 1.05rem);
-  --step-1: clamp(1.15rem, 1.05rem + 0.4vw, 1.35rem);
-  --step-2: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
-  --step-3: clamp(2.1rem, 1.7rem + 1.8vw, 3.1rem);
-  --step-4: clamp(2.9rem, 2.1rem + 3.6vw, 5rem);
+  --text: #e8e6e1;         /* primary, 15.6:1 on ink */
+  --text-2: #8b919a;       /* secondary, 6.1:1 on ink */
 
-  /* Rhythm */
-  --space-1: 0.5rem;
-  --space-2: 1rem;
-  --space-3: 1.5rem;
-  --space-4: 2.5rem;
-  --space-5: 4rem;
-  --space-6: 7rem;
+  --accent: #5be0cf;       /* radar teal, 12.0:1 on ink. Used only for links,
+                              the active nav item, focus, and converged points */
+  --accent-ink: #0b0d10;   /* text drawn on the accent (selection) */
 
-  --radius-s: 10px;
-  --radius-m: 16px;
-  --radius-l: 24px;
+  /* ---- Canvas: point cloud ------------------------------------ */
+  /* The hero reads these at startup. --pt-src and --pt-far must stay
+     6-digit hex because render.ts interpolates between them. */
+  --pt-ref: rgba(139, 145, 154, 0.42);    /* target cloud, quiet gray */
+  --pt-src: #5be0cf;                      /* low residual: teal */
+  --pt-far: #5d646e;                      /* high residual: cool gray */
+  --pt-locked: #5be0cf;                   /* converged */
+  --pt-line: rgba(91, 224, 207, 0.2);     /* correspondence lines */
+  --pt-ambient: rgba(139, 145, 154, 0.45);/* background field */
+  --pt-link: rgba(139, 145, 154, 0.1);    /* links between field points */
 
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-swift: cubic-bezier(0.65, 0, 0.35, 1);
+  --nav-bg: var(--ink);                   /* solid fill, no blur */
 
-  --container: 1120px;
+  /* ---- Type ---------------------------------------------------- */
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* Sizes */
+  --text-mono: 0.8125rem;                               /* 13px annotations */
+  --text-small: 0.9375rem;                              /* 15px nav, meta */
+  --text-body: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);/* 17 to 18px */
+  --text-h3: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);   /* role, project title */
+  --text-h2: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);   /* section heading */
+  --text-display: clamp(3rem, 1.8rem + 5.4vw, 6.5rem);  /* name in hero */
+
+  --tracking-tight: -0.02em;   /* all headings */
+  --tracking-display: -0.03em; /* the display size only, where -0.02 looks loose */
+  --tracking-mono: 0;
+
+  --leading-tight: 1.05;
+  --leading-heading: 1.15;
+  --leading-body: 1.6;
+
+  --measure: 65ch;             /* body line-length cap */
+
+  /* ---- Layout -------------------------------------------------- */
+  --grid-cols: 12;
+  --grid-max: 1200px;
+  --grid-gutter: clamp(16px, 2vw, 24px);
+  --grid-margin: clamp(20px, 5vw, 64px);
+
+  /* Spacing, 4px base */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: clamp(72px, 9vw, 128px);  /* above and below each section */
+
+  --rule: 1px solid var(--hairline);
+  --radius: 0;                 /* square everywhere; focus ring gets 2px */
+
+  /* ---- Motion -------------------------------------------------- */
+  /* One curve for everything. GSAP uses the same values from motion.ts. */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-short: 200ms;          /* hover, focus */
+  --dur-reveal: 800ms;         /* text reveal per line */
+
+  --nav-h: 56px;
+  --reveal-distance: 12px;
+  --reveal-stagger: 60ms;
 }

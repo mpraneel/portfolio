@@ -1,101 +1,94 @@
-.experience {
-  padding: var(--space-6) 0;
-}
-
-.experience__heading {
-  font-size: var(--step-3);
-  font-weight: 600;
-  margin-top: var(--space-1);
-}
-
 .timeline {
+  grid-column: 1 / -1;
   list-style: none;
-  margin: var(--space-4) 0 0;
-  padding: 0;
-  position: relative;
+  margin-top: var(--space-9);
 }
 
-/* The spine of the timeline, warmed at the top where the present sits */
-.timeline::before {
-  content: '';
-  position: absolute;
-  left: 7px;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  background: linear-gradient(180deg, var(--accent-solid), var(--edge-strong) 30%, var(--edge));
-}
-
+/* Dates in the left three columns, role and points to the right */
 .timeline__item {
-  position: relative;
-  padding-left: var(--space-4);
-  margin-bottom: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
+  padding-block: var(--space-7);
+  border-top: var(--rule);
 }
 
-.timeline__item:last-child {
-  margin-bottom: 0;
+.timeline__item:first-child {
+  border-top: 0;
+  padding-top: 0;
 }
 
-.timeline__dot {
-  position: absolute;
-  left: 0;
-  top: 28px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--bg-0);
-  border: 2px solid var(--accent-solid);
-  box-shadow: 0 0 10px rgba(255, 161, 78, 0.35);
+.timeline__dates {
+  grid-column: 1 / span 3;
+  /* Sit on the title's first baseline */
+  padding-top: 0.45em;
 }
 
-.timeline__card {
-  padding: var(--space-3);
-  border-radius: var(--radius-m);
-  background: var(--bg-1);
-  border: 1px solid var(--edge);
-  box-shadow: var(--shadow-1), var(--top-light);
-  transition:
-    transform 0.3s var(--ease-out),
-    box-shadow 0.3s var(--ease-out),
-    border-color 0.3s var(--ease-out);
-}
-
-.timeline__card:hover {
-  transform: translateX(4px);
-  border-color: var(--edge-lit);
-  box-shadow: var(--shadow-2), var(--top-light);
-}
-
-.timeline__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.timeline__org {
-  font-size: var(--step-1);
-  font-weight: 600;
-  letter-spacing: 0;
-  word-spacing: 0.2em;
+.timeline__body {
+  grid-column: 4 / span 8;
 }
 
 .timeline__title {
-  margin-top: 0.3rem;
-  color: var(--accent-solid);
-  font-weight: 500;
-  font-size: 0.95rem;
+  font-size: var(--text-h3);
+}
+
+.timeline__org {
+  margin-top: var(--space-1);
+  color: var(--text-2);
 }
 
 .timeline__points {
-  margin: var(--space-1) 0 0;
-  padding-left: 1.1rem;
+  list-style: none;
+  margin-top: var(--space-5);
+  max-width: var(--measure);
   color: var(--text-2);
-  font-size: 0.95rem;
-  line-height: 1.6;
+}
+
+.timeline__points li {
+  position: relative;
+  padding-left: 1.25em;
+}
+
+/* A short hairline dash as the bullet */
+.timeline__points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.8em;
+  width: 0.6em;
+  height: 1px;
+  background: var(--text-2);
+  opacity: 0.6;
 }
 
 .timeline__points li + li {
-  margin-top: 0.35rem;
+  margin-top: var(--space-3);
+}
+
+/* A small figure under the points, sized like a thumbnail, not a hero */
+.timeline__figure {
+  margin-top: var(--space-6);
+  max-width: 420px;
+}
+
+.timeline__canvas {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  background: var(--surface);
+}
+
+.timeline__caption {
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 760px) {
+  .timeline__dates,
+  .timeline__body {
+    grid-column: 1 / -1;
+  }
+
+  .timeline__dates {
+    padding-top: 0;
+    margin-bottom: var(--space-2);
+  }
 }

@@ -28,7 +28,7 @@
 }
 
 .hero__copy {
-  max-width: 36rem;
+  max-width: 42rem;
   user-select: text;
 }
 
@@ -38,16 +38,17 @@
 
 .hero__name {
   margin-top: var(--space-5);
-  font-size: var(--text-display);
+  /* Larger than the shared display size: the hero carries the page */
+  font-size: clamp(3rem, 1.6rem + 6.4vw, 8.5rem);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-display);
   line-height: 0.98;
 }
 
 .hero__tagline {
-  margin-top: var(--space-5);
+  margin-top: var(--space-6);
   max-width: 26ch;
-  font-size: var(--text-h3);
+  font-size: clamp(1.25rem, 1rem + 1vw, 2rem);
   line-height: 1.35;
   letter-spacing: -0.01em;
   color: var(--text-2);
@@ -57,6 +58,7 @@
   display: flex;
   gap: var(--space-6);
   margin-top: var(--space-7);
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
 }
 
 .hero__stack {

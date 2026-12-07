@@ -190,9 +190,9 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
 
     const s = FOCAL / (FOCAL + z2)
     const unit = wide()
-      ? Math.min(width * 0.42, height * 0.86) * 0.36
+      ? Math.min(width * 0.42, height * 0.86) * 0.45
       : Math.min(width, height) * 0.32
-    const centerX = wide() ? width * 0.72 : width * 0.5
+    const centerX = wide() ? width * 0.7 : width * 0.5
     const centerY = wide() ? height * 0.52 : height * 0.6
 
     // Canvas y runs downward, so flip to keep the bunny upright

@@ -22,9 +22,12 @@
   /* The hero reads these at startup. --pt-src and --pt-far must stay
      6-digit hex because render.ts interpolates between them. */
   --pt-ref: rgba(139, 145, 154, 0.42);    /* target cloud, quiet gray */
-  --pt-src: #5be0cf;                      /* low residual: teal */
-  --pt-far: #5d646e;                      /* high residual: cool gray */
-  --pt-locked: #5be0cf;                   /* converged */
+  /* Points read as switched off until they align, then light up: dim
+     slate far from their target, muted teal close to it, and the full
+     accent only once locked */
+  --pt-src: #2a8a80;                      /* low residual: muted teal */
+  --pt-far: #3b4f57;                      /* high residual: dim slate */
+  --pt-locked: #5be0cf;                   /* locked: full accent */
   --pt-line: rgba(91, 224, 207, 0.2);     /* correspondence lines */
   --pt-ambient: rgba(139, 145, 154, 0.45);/* background field */
   --pt-link: rgba(139, 145, 154, 0.1);    /* links between field points */

@@ -23,9 +23,10 @@ const POINT_COUNT = 800
 const LINE_COUNT = 34
 export const LOCK_TOL = 0.06
 
-const STEP_MS = 460
-const GAP_MS = 240
-const HOLD_MS = 1600
+/* About 6 s per registration: 9 steps, short gaps, then a hold */
+const STEP_MS = 360
+const GAP_MS = 180
+const HOLD_MS = 1400
 const MAX_STEPS = 9
 
 export type Phase = 'settling' | 'gap' | 'hold'

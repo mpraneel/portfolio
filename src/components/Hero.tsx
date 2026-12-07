@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { startHero, type HeroTap } from '../hero/render'
 import { HANDOFF, type Field } from '../scene/field'
 import { pickScene, type SceneName } from '../scene/scenes'
-import { EASE, REVEAL_DISTANCE, ScrollTrigger, gsap, reducedMotion } from '../motion/motion'
+import { EASE, REVEAL_DISTANCE, ScrollTrigger, getLenis, gsap, isNavigating, reducedMotion } from '../motion/motion'
 import './hero.css'
 
 /*
@@ -26,7 +26,7 @@ const CAPTIONS: Record<SceneName, { title: string; legend: [Key, string][]; note
       ['gray', 'ocean'],
       ['ring', 'raleigh, nc'],
     ],
-    note: 'about 2,800 points, slowly turning',
+    note: 'land traced from public map data, slowly turning',
   },
   flood: {
     title: "flood mapping from satellite radar, the focus of my research in NC State's GAEC Lab",
@@ -55,7 +55,7 @@ const CAPTIONS: Record<SceneName, { title: string; legend: [Key, string][]; note
   aligner: {
     title: 'a clear aligner, like the 3D-printed devices I built mesh processing for at Align Technology',
     legend: [['accent', 'aligner shell, one pocket per tooth']],
-    note: 'about 1,900 points, slowly turning',
+    note: "molded over the teeth, shaped to where they're moving",
   },
 }
 
@@ -65,6 +65,12 @@ const SNAP_END = 0.8
 /* The pin's progress sits a hair above zero at the very top, so the
    handoff uses a small threshold in both directions */
 const HANDOFF_AT = 0.003
+/* Where a scroll out of the hero lands: the scene formed, its caption in */
+const LAND_AT = SNAP_END + 0.1
+/* Back above this share of the pin, the landing is armed again */
+const REARM_BELOW = 0.3
+/* After the scene has caught up, how long to hold before releasing */
+const HOLD_MS = 350
 
 export default function Hero({ field }: { field: Field | null }) {
   const sectionRef = useRef<HTMLElement>(null)
@@ -98,6 +104,7 @@ export default function Hero({ field }: { field: Field | null }) {
     const about = document.getElementById('about')
     if (!section || !about || !field) return
 
+    let ctxCleanup = (): void => undefined
     const ctx = gsap.context(() => {
       // With reduced motion the field simply shows its final state
       if (reducedMotion()) return
@@ -173,10 +180,89 @@ export default function Hero({ field }: { field: Field | null }) {
           SNAP_END,
         )
         .to({}, { duration: 1 - SNAP_END - 0.1 })
+
+      /*
+        The landing. A scroll down out of the hero, however hard, stops
+        on the finished scene instead of flying past it: it eases in to
+        the landing point and the page holds still until the scrubbed
+        timeline has caught up and the scene has settled, then scrolling
+        is released. Nav links and scrolling up pass through untouched.
+      */
+      const lenis = getLenis()
+      const st = tl.scrollTrigger
+      if (lenis && st) {
+        let armed = true
+        let holding = false
+        let prevY = lenis.animatedScroll
+        let waiter: (() => void) | null = null
+        const landY = (): number => st.start + (st.end - st.start) * LAND_AT
+
+        const release = (): void => {
+          if (waiter) gsap.ticker.remove(waiter)
+          waiter = null
+          lenis.start()
+          holding = false
+        }
+
+        // Hold until the scene (scrubbed with a lag) has fully formed
+        const waitForScene = (): void => {
+          lenis.stop()
+          waiter = () => {
+            if (tl.progress() >= LAND_AT - 0.01) {
+              if (waiter) gsap.ticker.remove(waiter)
+              waiter = null
+              gsap.delayedCall(HOLD_MS / 1000, release)
+            }
+          }
+          gsap.ticker.add(waiter)
+        }
+
+        const land = (smooth: boolean): void => {
+          armed = false
+          holding = true
+          const y = landY()
+          if (smooth) {
+            const distance = Math.abs(y - lenis.animatedScroll)
+            lenis.scrollTo(y, {
+              duration: Math.min(1.2, Math.max(0.45, distance / 900)),
+              lock: true,
+              force: true,
+              onComplete: waitForScene,
+            })
+          } else {
+            // A native scroll (touch momentum, keyboard) already past: stop it here
+            lenis.stop()
+            lenis.scrollTo(y, { immediate: true, force: true })
+            waitForScene()
+          }
+        }
+
+        const unsubscribe = lenis.on('scroll', () => {
+          const y = lenis.animatedScroll
+          const target = lenis.targetScroll
+          const ly = landY()
+          if (y < st.start + (st.end - st.start) * REARM_BELOW) armed = true
+          if (armed && !holding && !isNavigating() && y >= st.start - 1) {
+            // Heading past the landing point: take over and ease into it
+            if (y < ly && target > ly + 1) land(true)
+            // Already crossed it in one step: bring it back
+            else if (prevY < ly && y >= ly && y > prevY) land(false)
+          }
+          prevY = y
+        })
+
+        ctxCleanup = () => {
+          unsubscribe()
+          if (waiter) gsap.ticker.remove(waiter)
+          gsap.killTweensOf(release)
+          if (holding) lenis.start()
+        }
+      }
     }, section)
     ScrollTrigger.refresh()
 
     return () => {
+      ctxCleanup()
       field.setAnchor(null)
       ctx.revert()
     }

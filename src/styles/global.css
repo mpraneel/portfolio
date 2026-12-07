@@ -21,6 +21,12 @@ html.lenis body {
   scroll-behavior: auto !important;
 }
 
+/* While Lenis is stopped (holding on the hero scene), native scrolling
+   such as touch momentum stops too */
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
 body {
   margin: 0;
   background: var(--ink);

@@ -48,14 +48,31 @@ export function startSmoothScroll(): () => void {
   }
 }
 
+/* True while a nav link is scrolling the page, so scroll catches
+   along the way (see Hero) let it through */
+let navigating = false
+let navTimer = 0
+
+export function isNavigating(): boolean {
+  return navigating
+}
+
 /* Scroll to an in-page anchor, through Lenis when it is running. */
 export function scrollToHash(hash: string): void {
   const target = document.querySelector<HTMLElement>(hash)
   if (!target) return
   const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 56
   if (lenis) {
+    navigating = true
+    window.clearTimeout(navTimer)
+    const done = (): void => {
+      navigating = false
+    }
+    // Backstop in case the scroll is interrupted and never completes
+    navTimer = window.setTimeout(done, 2500)
     // Lenis already honors scroll-padding-top (the nav height)
-    lenis.scrollTo(hash === '#top' ? 0 : target)
+    // force: a nav click still goes through while the hero landing holds
+    lenis.scrollTo(hash === '#top' ? 0 : target, { onComplete: done, force: true })
   } else {
     const y = hash === '#top' ? 0 : target.getBoundingClientRect().top + window.scrollY - navH
     window.scrollTo({ top: y })

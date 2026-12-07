@@ -10,9 +10,9 @@ export interface Project {
   title: string
   blurb: string
   tech: string[]
-  repos: RepoLink[]
+  repos?: RepoLink[]
   featured?: boolean
-  media: 'heatmap' | 'forensics' | 'pipeline' | 'geometry' | 'arm'
+  media: 'heatmap' | 'forensics' | 'pipeline' | 'geometry' | 'arm' | 'manipulator' | 'cluster'
   note?: string
   span: 'wide' | 'narrow'
 }
@@ -219,13 +219,81 @@ function Media({ project }: { project: Project }) {
           </svg>
         </div>
       )}
+      {project.media === 'manipulator' && (
+        <div className="card__manip">
+          <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet">
+            <line className="card__manip-ground" x1="60" y1="196" x2="340" y2="196" />
+            <rect className="card__manip-base" x="104" y="176" width="52" height="20" rx="3" />
+            <path className="card__manip-traj" d="M300 150 C 300 95, 250 62, 196 58" />
+            <g className="card__manip-waypoints">
+              <circle cx="300" cy="150" r="3" />
+              <circle cx="286" cy="100" r="3" />
+              <circle cx="246" cy="68" r="3" />
+              <circle cx="196" cy="58" r="3" />
+            </g>
+            <g className="card__manip-link">
+              <line x1="130" y1="176" x2="130" y2="128" />
+              <line x1="130" y1="128" x2="214" y2="88" />
+              <line x1="214" y1="88" x2="276" y2="118" />
+              <line x1="276" y1="118" x2="296" y2="140" />
+            </g>
+            <g className="card__manip-gripper">
+              <path d="M290 146 L284 158 M302 140 L310 150" />
+            </g>
+            <g className="card__manip-frame">
+              <line x1="214" y1="88" x2="236" y2="88" />
+              <line x1="214" y1="88" x2="214" y2="66" />
+            </g>
+            <g className="card__manip-joints">
+              <circle cx="130" cy="128" r="5" />
+              <circle cx="214" cy="88" r="5" />
+              <circle cx="276" cy="118" r="5" />
+            </g>
+            <circle className="card__manip-tip" cx="296" cy="140" r="4.5" />
+          </svg>
+        </div>
+      )}
+      {project.media === 'cluster' && (
+        <div className="card__cluster">
+          <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet">
+            <g className="card__cluster-wires">
+              <line x1="150" y1="110" x2="262" y2="52" />
+              <line x1="150" y1="110" x2="262" y2="110" />
+              <line x1="150" y1="110" x2="262" y2="168" />
+            </g>
+            <path className="card__cluster-pulse" d="M176 52 h14 l5 -9 l7 18 l5 -9 h16" />
+            <path className="card__cluster-reassign" d="M286 128 Q318 150 290 164" />
+            <g className="card__cluster-coord">
+              <rect x="70" y="84" width="80" height="52" rx="8" />
+              <line x1="86" y1="102" x2="134" y2="102" />
+              <line x1="86" y1="114" x2="122" y2="114" />
+            </g>
+            <g className="card__cluster-worker">
+              <rect x="262" y="34" width="56" height="36" rx="7" />
+              <rect x="262" y="150" width="56" height="36" rx="7" />
+            </g>
+            <rect className="card__cluster-worker-down" x="262" y="92" width="56" height="36" rx="7" />
+            <g className="card__cluster-down-mark">
+              <line x1="283" y1="103" x2="297" y2="117" />
+              <line x1="297" y1="103" x2="283" y2="117" />
+            </g>
+            <g className="card__cluster-tasks">
+              <rect x="272" y="46" width="12" height="12" rx="2" />
+              <rect x="290" y="46" width="12" height="12" rx="2" />
+              <rect x="272" y="162" width="12" height="12" rx="2" />
+            </g>
+            <rect className="card__cluster-task-moved" x="290" y="162" width="12" height="12" rx="2" />
+          </svg>
+        </div>
+      )}
       {project.featured && <span className="card__flag mono-label">Featured</span>}
     </div>
   )
 }
 
 export default function ProjectCard({ project }: { project: Project }) {
-  const primary = project.repos[0]
+  const repos = project.repos ?? []
+  const primary = repos[0]
   const classes = [
     'card',
     project.featured ? 'card--featured' : '',
@@ -236,37 +304,45 @@ export default function ProjectCard({ project }: { project: Project }) {
 
   return (
     <article className={classes}>
-      <a
-        className="card__media-link"
-        href={primary.url}
-        target="_blank"
-        rel="noreferrer"
-        tabIndex={-1}
-        aria-hidden="true"
-      >
+      {primary ? (
+        <a
+          className="card__media-link"
+          href={primary.url}
+          target="_blank"
+          rel="noreferrer"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <Media project={project} />
+        </a>
+      ) : (
         <Media project={project} />
-      </a>
+      )}
 
       <div className="card__body">
         <h3 className="card__title">
-          <a
-            className="card__title-link"
-            href={primary.url}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`${project.title} on GitHub`}
-          >
-            {project.title}
-            <span className="card__arrow">
-              <ArrowIcon />
-            </span>
-          </a>
+          {primary ? (
+            <a
+              className="card__title-link"
+              href={primary.url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`${project.title} on GitHub`}
+            >
+              {project.title}
+              <span className="card__arrow">
+                <ArrowIcon />
+              </span>
+            </a>
+          ) : (
+            project.title
+          )}
         </h3>
         {project.note && <p className="card__note mono-label">{project.note}</p>}
         <p className="card__blurb">{project.blurb}</p>
-        {project.repos.length > 1 && (
+        {repos.length > 1 && (
           <ul className="card__repos" aria-label="Repositories">
-            {project.repos.map((r) => (
+            {repos.map((r) => (
               <li key={r.url}>
                 <a className="card__repo-link" href={r.url} target="_blank" rel="noreferrer">
                   {r.label}

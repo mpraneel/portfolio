@@ -315,6 +315,134 @@
   stroke-dasharray: 3 3;
 }
 
+/* Manipulation card media: a 5-DOF arm on its base tracing a
+   cubic joint trajectory through waypoints, with one joint frame drawn */
+.card__manip {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 110% 100% at 30% 110%, #22151a, #130e13 65%);
+}
+
+.card__manip-ground {
+  stroke: rgba(244, 237, 229, 0.18);
+  stroke-width: 1.4;
+}
+
+.card__manip-base {
+  fill: rgba(255, 138, 94, 0.08);
+  stroke: rgba(244, 237, 229, 0.4);
+  stroke-width: 1.6;
+}
+
+.card__manip-traj {
+  fill: none;
+  stroke: rgba(255, 179, 92, 0.5);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 4;
+}
+
+.card__manip-waypoints circle {
+  fill: rgba(255, 179, 92, 0.7);
+}
+
+.card__manip-link line {
+  stroke: rgba(255, 138, 94, 0.6);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.card__manip-gripper path {
+  fill: none;
+  stroke: rgba(255, 138, 94, 0.6);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.card__manip-frame line {
+  stroke: rgba(244, 237, 229, 0.35);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.card__manip-joints circle {
+  fill: #1a1217;
+  stroke: rgba(244, 237, 229, 0.6);
+  stroke-width: 1.8;
+}
+
+.card__manip-tip {
+  fill: rgba(255, 179, 92, 0.9);
+  filter: drop-shadow(0 0 5px rgba(255, 179, 92, 0.55));
+}
+
+/* Job runner media: a coordinator leasing tasks to workers; one worker
+   goes down and its task is reassigned to a healthy worker */
+.card__cluster {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 110% 100% at 80% -10%, #1d1520, #130e13 68%);
+}
+
+.card__cluster-wires line {
+  stroke: rgba(244, 237, 229, 0.2);
+  stroke-width: 1.4;
+}
+
+.card__cluster-pulse {
+  fill: none;
+  stroke: rgba(255, 179, 92, 0.6);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.card__cluster-reassign {
+  fill: none;
+  stroke: rgba(255, 179, 92, 0.6);
+  stroke-width: 1.6;
+  stroke-dasharray: 3 3;
+}
+
+.card__cluster-coord rect {
+  fill: rgba(255, 138, 94, 0.08);
+  stroke: rgba(255, 138, 94, 0.6);
+  stroke-width: 2;
+}
+
+.card__cluster-coord line {
+  stroke: rgba(244, 237, 229, 0.35);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.card__cluster-worker rect {
+  fill: none;
+  stroke: rgba(244, 237, 229, 0.45);
+  stroke-width: 1.6;
+}
+
+.card__cluster-worker-down {
+  fill: none;
+  stroke: rgba(255, 107, 94, 0.4);
+  stroke-width: 1.6;
+  stroke-dasharray: 3 4;
+}
+
+.card__cluster-down-mark line {
+  stroke: rgba(255, 107, 94, 0.7);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.card__cluster-tasks rect {
+  fill: rgba(255, 138, 94, 0.35);
+}
+
+.card__cluster-task-moved {
+  fill: rgba(255, 179, 92, 0.9);
+  filter: drop-shadow(0 0 4px rgba(255, 179, 92, 0.5));
+}
+
 .card__repos {
   list-style: none;
   display: flex;

@@ -14,8 +14,8 @@ const ROLES: Role[] = [
     dates: 'Aug 2026 to May 2027',
     points: [
       'Selected for I-GROUP, a competitive, funded, year-long undergraduate research appointment (about 120 applicants), advised by Dr. Mirela Tulbure.',
-      'Integrating five published flood benchmarks (KuroSiwo, ETCI2021, SEN12-FLOOD, MMFlood, S1S2-Water) into a harmonized multi-sensor training pipeline for FloodAtlas, reconciling conflicting projections, resolutions, SAR polarizations, and label taxonomies.',
-      "Process hundreds of gigabytes of Sentinel-1 SAR and Sentinel-2 imagery on NC State's HPC cluster.",
+      "Co-authored a TerraMind flood-mapping paper submitted to a Remote Sensing of Environment special issue, fine-tuning IBM/ESA's 103M-parameter foundation model across radar, optical, and multimodal inputs and evaluating it against U-Net and Otsu baselines on event-disjoint splits rebuilt after finding flood-event leakage in the published Sen1Floods11 splits.",
+      "Integrated five published flood benchmarks into the lab's segmentation training pipeline, reconciling projections, resolutions, and sensor modalities across 1,000+ GB of Sentinel-1 SAR and Sentinel-2 imagery processed with Slurm on NC State's HPC cluster.",
     ],
   },
   {

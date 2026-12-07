@@ -27,6 +27,7 @@ const ROLES: Role[] = [
     org: 'Align Technology (Invisalign)',
     title: 'Software Engineering Intern, R&D',
     dates: 'May 2026 to Aug 2026',
+    figure: { shape: 'supports', caption: "supports placed from the part's own geometry, holding it to the build plate" },
     points: [
       'Redesigned support-structure generation in a large production C++ pipeline for 3D-printed medical devices, improving surface quality and reducing manual finishing.',
       'Implemented mesh-processing algorithms that derive support placement from part geometry, generalizing across device shapes without per-case tuning.',
@@ -37,6 +38,7 @@ const ROLES: Role[] = [
     org: 'Game2Learn Lab, NC State',
     title: 'Research Assistant',
     dates: 'Summer 2024',
+    figure: { shape: 'retrieval', caption: 'a question finds its nearest course passages, and the answer is written only from them' },
     points: [
       "Built the retrieval pipeline for MerryQuery, an AI teaching assistant that answers student questions from a course's actual materials rather than a model's general knowledge.",
       'Drove full-stack integration across retrieval, model interface, and student-facing app, taking it from prototype to a live classroom pilot.',
@@ -47,6 +49,7 @@ const ROLES: Role[] = [
     org: 'Crowd Label Quality Control, NC State',
     title: 'Research Assistant',
     dates: 'Fall 2025',
+    figure: { shape: 'annotators', caption: 'annotators by tagging speed and agreement; outliers flagged before training' },
     points: [
       'Designed a modular quality-control framework for crowdsourced ML training labels, modeling taggers, prompts, and tag assignments as distinct domain objects.',
       "Implemented reliability metrics including tagging-speed analysis, Krippendorff's alpha for inter-rater agreement, and repeated-pattern detection.",
@@ -57,6 +60,7 @@ const ROLES: Role[] = [
     org: 'DevDynamics.ai',
     title: 'Software Engineering Intern',
     dates: 'May 2025 to Aug 2025',
+    figure: { shape: 'triage', caption: 'most mail is labeled on the regex path; uncertain mail escalates to the llm' },
     points: [
       'Built a two-stage email classifier for InboxFlow: regex on the fast path, with only low-confidence messages escalated to a Gemini LLM to hold down cost and latency.',
       'Mapped structured LLM output into the existing label schema, and tracked order, return, and refund state across email threads arriving days apart.',
@@ -67,6 +71,7 @@ const ROLES: Role[] = [
     org: 'Liquid Rocketry Lab, NC State',
     title: 'Data Engineer',
     dates: 'Sep 2024 to May 2025',
+    figure: { shape: 'telemetry', caption: 'hot-fire telemetry streams, with an abort threshold catching an event' },
     points: [
       'Built the real-time telemetry pipeline for live rocket engine hot fire tests, using Python for processing and MongoDB for storage across containerized microservices.',
       'Captured abort and breach events at sub-second latency in a safety-critical environment where a missed abort has physical consequences.',

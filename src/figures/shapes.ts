@@ -80,7 +80,19 @@ export class Builder {
   }
 }
 
-export type ShapeName = 'mesh' | 'arm' | 'manipulator' | 'network' | 'pipeline' | 'forensics' | 'flood'
+export type ShapeName =
+  | 'mesh'
+  | 'arm'
+  | 'manipulator'
+  | 'network'
+  | 'pipeline'
+  | 'forensics'
+  | 'flood'
+  | 'supports'
+  | 'retrieval'
+  | 'annotators'
+  | 'triage'
+  | 'telemetry'
 
 type ShapeFn = (b: Builder, t: number, w: number, h: number) => void
 
@@ -340,6 +352,202 @@ const flood: ShapeFn = (b, _t, w, h) => {
   }
 }
 
+/* A printed part on the build plate, held by supports whose placement
+   follows the part's underside. The supports are the work. */
+const supports: ShapeFn = (b, t, w, h) => {
+  const plate = h * 0.88
+  b.line(w * 0.06, plate, w * 0.94, plate, 64, GRAY)
+  // The part: a curved shell, two rows thick
+  const under = (x: number): number => h * (0.42 - 0.2 * Math.sin(Math.PI * ((x - w * 0.14) / (w * 0.72))))
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i <= 60; i++) {
+      const x = w * 0.14 + (i / 60) * w * 0.72
+      b.point(x, under(x) - row * h * 0.035, GRAY)
+    }
+  }
+  // Trunks rise from the plate and fork to touch the part's underside
+  const trunks = [0.24, 0.4, 0.6, 0.76]
+  trunks.forEach((f, k) => {
+    const x = w * f
+    const sway = Math.sin(t * 0.6 + k) * w * 0.004
+    const fork = h * 0.62
+    b.line(x, plate, x + sway, fork, 22, ACCENT)
+    for (const dx of [-0.055, 0.055]) {
+      const tx = x + w * dx
+      b.line(x + sway, fork, tx, under(tx) + h * 0.02, 12, ACCENT)
+      b.ring(tx, under(tx) + h * 0.02, h * 0.012, 6, ACCENT)
+    }
+  })
+}
+
+/* Retrieval-augmented answering, as a slow loop. Course pages on the
+   left are cut into passages that live in a map of topics; a question
+   lands in the map and its search ring widens until it holds the
+   nearest passages; those passages are carried to the context slots on
+   the right; then the answer is written from them, line by line. */
+const retrieval: ShapeFn = (b, t, w, h) => {
+  const CYCLE = 8
+  const p = (t % CYCLE) / CYCLE
+  const K = 5
+  const ease = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 1 : 1 - Math.pow(2, -10 * v))
+
+  // Course materials: a page with lines of text, two more behind it
+  const px = w * 0.04
+  const py = h * 0.24
+  const pw = w * 0.13
+  const ph = h * 0.5
+  for (let d = 2; d >= 1; d--) {
+    const o = d * w * 0.012
+    b.line(px + o, py - o, px + pw + o, py - o, 14, DIM)
+    b.line(px + pw + o, py - o, px + pw + o, py + ph - o, 22, DIM)
+  }
+  b.rect(px, py, pw, ph, 44, GRAY)
+  for (let l = 0; l < 6; l++) {
+    const ly = py + h * (0.08 + l * 0.065)
+    b.line(px + w * 0.02, ly, px + w * (l % 3 === 2 ? 0.07 : 0.1), ly, 7, DIM)
+  }
+  // Pages feed the map
+  b.line(w * 0.19, h * 0.45, w * 0.24, h * 0.45, 5, GRAY)
+
+  // The map: four topics of passages
+  const topics = [
+    [0.33, 0.3],
+    [0.36, 0.7],
+    [0.6, 0.26],
+    [0.58, 0.68],
+  ]
+  const pts: [number, number][] = []
+  for (const [cx, cy] of topics) {
+    for (let i = 0; i < 34; i++) {
+      const gx = (b.rand() + b.rand() + b.rand() - 1.5) * 0.065
+      const gy = (b.rand() + b.rand() + b.rand() - 1.5) * 0.12
+      pts.push([w * (cx + gx), h * (cy + gy)])
+    }
+  }
+  // The question, between two topics, closer to one
+  const qx = w * 0.5
+  const qy = h * 0.4
+  const ranked = pts.map((pt, i) => [Math.hypot(pt[0] - qx, pt[1] - qy), i] as const).sort((a, c) => a[0] - c[0])
+  const reach = ranked[K - 1][0] * 1.04
+  const nearest = ranked.slice(0, K).map(([, i]) => i)
+
+  // Stage 1 (0 to 0.3): the search ring widens
+  const ring = reach * ease(p / 0.3)
+  pts.forEach(([x, y], i) => {
+    const inRing = Math.hypot(x - qx, y - qy) <= ring
+    b.point(x, y, inRing && nearest.includes(i) ? ACCENT : GRAY)
+  })
+  b.ring(qx, qy, Math.max(h * 0.012, ring), 36, ACCENT)
+  b.ring(qx, qy, h * 0.022, 12, ACCENT)
+
+  // Links from the question to what it found, each find ringed
+  nearest.forEach((i) => {
+    const [x, y] = pts[i]
+    const shown = Math.hypot(x - qx, y - qy) <= ring ? 1 : 0
+    for (let s = 0; s < 8; s++) {
+      const f = (s / 7) * shown
+      b.point(qx + (x - qx) * f, qy + (y - qy) * f, shown ? ACCENT : GRAY)
+    }
+    b.ring(x, y, h * 0.018 * (0.3 + 0.7 * shown), 7, shown ? ACCENT : GRAY)
+  })
+
+  // Stage 2 (0.32 to 0.6): passages travel to the context slots
+  const slotX = w * 0.74
+  const slotW = w * 0.2
+  nearest.forEach((i, k) => {
+    const [x, y] = pts[i]
+    const sy = h * (0.14 + k * 0.07)
+    const go = ease((p - 0.32 - k * 0.04) / 0.2)
+    const tx = slotX - w * 0.045
+    // Each passage travels as a small ring, so it reads in motion
+    b.ring(x + (tx - x) * go, y + (sy - y) * go, h * 0.016, 7, ACCENT)
+    // The slot itself fills once its passage arrives
+    const filled = go >= 1
+    b.grid(slotX, sy - h * 0.012, slotW * (0.55 + 0.45 * ((k * 37) % 10) / 10), h * 0.024, 4.5, filled ? ACCENT : DIM)
+  })
+
+  // Stage 3 (0.62 to 0.95): the answer is written from the context
+  const lines = [0.92, 0.8, 0.88, 0.5]
+  lines.forEach((len, l) => {
+    const y = h * (0.6 + l * 0.075)
+    const typed = ease((p - 0.62 - l * 0.07) / 0.12)
+    const n = 26
+    for (let s = 0; s < n; s++) {
+      const f = s / (n - 1)
+      b.point(slotX + slotW * len * f, y, typed > 0 && f <= typed + 1e-6 ? ACCENT : DIM)
+    }
+  })
+  // Context feeds the answer
+  b.line(slotX - w * 0.02, h * 0.16, slotX - w * 0.02, h * 0.82, 26, GRAY)
+}
+
+/* Annotators placed by tagging speed (x) and agreement (y). The reliable
+   cluster is kept; fast, low-agreement outliers fall below the line. */
+const annotators: ShapeFn = (b, _t, w, h) => {
+  const x0 = w * 0.1
+  const y0 = h * 0.86
+  b.line(x0, y0, w * 0.92, y0, 56, GRAY)
+  b.line(x0, y0, x0, h * 0.1, 44, GRAY)
+  const cut = h * 0.58
+  for (let i = 0; i < 26; i++) b.point(x0 + (i / 25) * w * 0.82, cut, GRAY)
+  for (let i = 0; i < 64; i++) {
+    const outlier = i % 8 === 0
+    const sx = outlier ? 0.62 + b.rand() * 0.26 : 0.2 + (b.rand() + b.rand()) * 0.18
+    const sy = outlier ? 0.62 + b.rand() * 0.18 : 0.2 + (b.rand() + b.rand()) * 0.14
+    b.ring(w * sx, h * sy, h * 0.014, 5, outlier ? GRAY : ACCENT)
+  }
+}
+
+/* Mail on the fast path: most messages are labeled by regex; uncertain
+   ones climb to the LLM and come back down to the same labels */
+const triage: ShapeFn = (b, t, w, h) => {
+  const y = h * 0.66
+  const gate = w * 0.38
+  const bin = w * 0.8
+  const llm = [w * 0.59, h * 0.26] as const
+  b.line(w * 0.06, y, bin - w * 0.04, y, 50, ACCENT)
+  // Escalation path, up to the model and back down
+  b.line(gate, y, llm[0] - h * 0.07, llm[1], 22, GRAY)
+  b.line(llm[0] + h * 0.07, llm[1], bin - w * 0.06, y, 22, GRAY)
+  b.ring(llm[0], llm[1], h * 0.07, 26, GRAY)
+  b.ring(gate, y, h * 0.03, 12, ACCENT)
+  b.rect(bin - w * 0.04, y - h * 0.09, w * 0.12, h * 0.18, 30, ACCENT)
+  // Messages in motion: one in eight escalates
+  const K = 24
+  for (let i = 0; i < K; i++) {
+    const s = (t * 0.12 + i / K) % 1
+    if (i % 8 === 0 && s > 0.38) {
+      const u = (s - 0.38) / 0.62
+      const up = Math.sin(Math.PI * u)
+      b.point(gate + (bin - w * 0.06 - gate) * u, y - (y - llm[1]) * up, ACCENT)
+    } else {
+      b.point(w * 0.06 + (bin - w * 0.1) * s, y, ACCENT)
+    }
+  }
+}
+
+/* Hot-fire telemetry: three sensor traces scrolling past, an abort
+   threshold over the top one, and the event it catches ringed */
+const telemetry: ShapeFn = (b, t, w, h) => {
+  const N = 110
+  const x0 = w * 0.06
+  const span = w * 0.88
+  const threshold = h * 0.16
+  for (let i = 0; i < 30; i++) b.point(x0 + (i / 29) * span, threshold, GRAY)
+  const spikeAt = (t * 0.08) % 1
+  const bases = [0.34, 0.58, 0.82]
+  bases.forEach((base, k) => {
+    for (let i = 0; i < N; i++) {
+      const f = i / (N - 1)
+      const phase = f * 9 + t * 0.9 + k * 2
+      let y = base + Math.sin(phase) * 0.025 + Math.sin(phase * 2.7 + k) * 0.012
+      if (k === 0) y -= 0.2 * Math.exp(-(((f - spikeAt) / 0.035) ** 2))
+      b.point(x0 + f * span, h * y, ACCENT)
+    }
+  })
+  b.ring(x0 + spikeAt * span, h * 0.14, h * 0.045, 18, ACCENT)
+}
+
 export const SHAPES: Record<ShapeName, ShapeFn> = {
   mesh,
   arm,
@@ -348,4 +556,9 @@ export const SHAPES: Record<ShapeName, ShapeFn> = {
   pipeline,
   forensics,
   flood,
+  supports,
+  retrieval,
+  annotators,
+  triage,
+  telemetry,
 }

@@ -10,9 +10,9 @@ import './hero.css'
   untouched; this component pins the hero for about one viewport of
   scroll, fades the copy, freezes the scene, and hands its exact points
   to the page field, which settles them into a scene picked at random
-  each time: the Earth, a flood map, a robot arm, or a rocket. The hero
-  loop stays paused while the field has its points, and restarts when
-  the visitor scrolls back to the top.
+  each time: the Earth, a flood map, a robot arm, a rocket, or a clear
+  aligner. The hero loop stays paused while the field has its points,
+  and restarts when the visitor scrolls back to the top.
 */
 
 type Key = 'accent' | 'gray' | 'ring'
@@ -51,6 +51,11 @@ const CAPTIONS: Record<SceneName, { title: string; legend: [Key, string][]; note
       ['gray', 'test stand and exhaust'],
     ],
     note: "NC State's Liquid Rocketry Lab",
+  },
+  aligner: {
+    title: 'a clear aligner, like the 3D-printed devices I built mesh processing for at Align Technology',
+    legend: [['accent', 'aligner shell, one pocket per tooth']],
+    note: 'about 1,900 points, slowly turning',
   },
 }
 

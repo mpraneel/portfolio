@@ -1,6 +1,7 @@
 /*
-  The scenes the hero cloud can resolve into. One is picked at random
-  each time a visitor scrolls out of the hero.
+  The scenes the hero cloud can resolve into: the Earth, a flood map, a
+  robot arm, a rocket, and a clear aligner. One is picked at random each
+  time a visitor scrolls out of the hero.
 
   Every scene lives in a unit square (x right, y down) that the field
   maps onto the screen. Each point has a kind, accent for the structure
@@ -12,8 +13,8 @@
 import { ACCENT, Builder, GRAY } from '../figures/shapes'
 import { LAND_B64, LAND_H, LAND_W } from './landmask'
 
-export type SceneName = 'earth' | 'flood' | 'robot' | 'rocket'
-export const SCENE_NAMES: SceneName[] = ['earth', 'flood', 'robot', 'rocket']
+export type SceneName = 'earth' | 'flood' | 'robot' | 'rocket' | 'aligner'
+export const SCENE_NAMES: SceneName[] = ['earth', 'flood', 'robot', 'rocket', 'aligner']
 
 export interface Ring {
   u: number
@@ -356,6 +357,194 @@ function makeBuilt(name: 'robot' | 'rocket', build: (b: Builder, t: number) => v
   }
 }
 
+// ---- Aligner --------------------------------------------------------------
+
+const ALIGNER_SPIN = 0.28
+const ALIGNER_PITCH = -0.95
+const ALIGNER_FOCAL = 3.6
+const ALIGNER_SCALE = 0.4
+
+/* Upper teeth from the midline back: central and lateral incisor,
+   canine, two premolars, two molars. Sizes in mm: mesio-distal width,
+   bucco-lingual depth, crown height. */
+const TEETH = [
+  { width: 8.5, depth: 7, height: 10.5, kind: 'incisor' },
+  { width: 6.5, depth: 6, height: 9, kind: 'incisor' },
+  { width: 7.5, depth: 8, height: 10, kind: 'canine' },
+  { width: 7, depth: 9, height: 8, kind: 'premolar' },
+  { width: 6.5, depth: 9, height: 7.5, kind: 'premolar' },
+  { width: 10, depth: 11, height: 7, kind: 'molar' },
+  { width: 9, depth: 11, height: 6.5, kind: 'molar' },
+] as const
+
+/* One side of the arch, midline to the last molar, as a smooth cubic:
+   narrow and rounded at the front, flaring toward the molars */
+function archSide(t: number, flare: number): [number, number] {
+  const P = [
+    [0, 0.6],
+    [0.34, 0.6],
+    [0.58 * flare, 0.22],
+    [0.7 * flare, -0.78],
+  ]
+  const k = 1 - t
+  const a = k * k * k
+  const b = 3 * k * k * t
+  const c = 3 * k * t * t
+  const d = t * t * t
+  return [a * P[0][0] + b * P[1][0] + c * P[2][0] + d * P[3][0], a * P[0][1] + b * P[1][1] + c * P[2][1] + d * P[3][1]]
+}
+
+/* A clear aligner: one hollow pocket per tooth, molded to its crown
+   (flat incisal edges, a pointed canine, cusped premolars and molars),
+   with walls running down to a trim line that rises between teeth.
+   Teeth sit a little out of line, as real teeth do, and the two sides
+   of the arch are not quite mirror images. */
+function makeAligner(): Scene {
+  const rand = mulberry(29)
+  const mx: number[] = []
+  const my: number[] = []
+  const mz: number[] = []
+  const kinds: number[] = []
+  const orders: number[] = []
+  const push = (x: number, y: number, z: number, kind: number, order: number): void => {
+    mx.push(x)
+    my.push(y)
+    mz.push(z)
+    kinds.push(kind)
+    orders.push(order)
+  }
+
+  for (const sideSign of [-1, 1]) {
+    const flare = sideSign < 0 ? 0.97 : 1.02
+    // Arc length table for this side
+    const N = 400
+    const pts: [number, number][] = []
+    const cum = [0]
+    for (let i = 0; i <= N; i++) {
+      const p = archSide(i / N, flare)
+      pts.push(p)
+      if (i) cum.push(cum[i - 1] + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]))
+    }
+    const total = cum[N]
+    const sumW = TEETH.reduce((acc, q) => acc + q.width, 0)
+    // Millimetres to arch units, so neighboring pockets just touch
+    const MM = total / sumW
+    const at = (len: number): number => {
+      let i = 0
+      while (i < N - 1 && cum[i + 1] < len) i++
+      return i
+    }
+
+    let start = 0
+    TEETH.forEach((tooth, ti) => {
+      const span = (tooth.width / sumW) * total
+      const k = at(start + span / 2)
+      start += span
+      const [cx0, cz0] = pts[k]
+      const tx = pts[k + 1][0] - cx0
+      const tz = pts[k + 1][1] - cz0
+      const tl = Math.hypot(tx, tz) || 1
+      // Along the arch, and out toward the cheek. The curve is traced
+      // for the right side (front to back); the left side mirrors x.
+      let ax = (tx / tl) * sideSign
+      let az = tz / tl
+      let nx = (-tz / tl) * sideSign
+      let nz = tx / tl
+      // Each tooth a little out of line: shifted, turned, raised
+      const shift = (rand() - 0.5) * 0.03
+      const turn = (rand() - 0.5) * 0.22
+      const lift = (rand() - 0.5) * 0.02
+      const ct = Math.cos(turn)
+      const st = Math.sin(turn)
+      ;[ax, az] = [ax * ct - az * st, ax * st + az * ct]
+      ;[nx, nz] = [nx * ct - nz * st, nx * st + nz * ct]
+      const cx = cx0 * (sideSign < 0 ? -1 : 1) + nx * shift
+      const cz = cz0 + nz * shift
+
+      const A = (tooth.width / 2) * MM * 1.02
+      const C = (tooth.depth / 2) * MM
+      const H = tooth.height * MM + lift
+      const wallH = H * 0.6
+      const order = (sideSign < 0 ? 6 - ti : 7 + ti) / 13
+      const place = (a: number, c: number, y: number): void =>
+        push(cx + ax * a + nx * c, y, cz + az * a + nz * c, ACCENT, order)
+
+      // Biting surface: a rounded dome over a rounded-box footprint,
+      // shaped by tooth type
+      const top = (a: number, c: number): number => {
+        const ra = Math.abs(a) / A
+        const rc = Math.abs(c) / C
+        const rho = Math.pow(Math.pow(ra, 3) + Math.pow(rc, 3), 1 / 3)
+        const dome = Math.pow(Math.max(0, 1 - rho ** 4), 0.25)
+        let feature = 0
+        if (tooth.kind === 'canine') feature = 0.18 * (1 - ra) * (1 - rc)
+        else if (tooth.kind === 'premolar') feature = 0.09 * Math.cos(rc * Math.PI) * (1 - ra * ra)
+        else if (tooth.kind === 'molar') feature = 0.07 * Math.cos(ra * Math.PI * 1.5) * Math.cos(rc * Math.PI * 1.5)
+        else feature = -0.06 * rc * rc
+        return wallH + (H - wallH) * dome + H * feature * dome
+      }
+      const steps = tooth.kind === 'molar' ? 9 : 8
+      for (let i = 0; i <= steps; i++) {
+        for (let j = 0; j <= steps; j++) {
+          const a = (-1 + (2 * i) / steps) * A * 0.92
+          const c = (-1 + (2 * j) / steps) * C * 0.92
+          if (Math.pow(Math.abs(a) / A, 3) + Math.pow(Math.abs(c) / C, 3) > 1) continue
+          place(a, c, top(a, c))
+        }
+      }
+      // Cheek and tongue walls, down to a trim line that rises at the
+      // contacts between teeth, where the gums peak. Neighboring pockets
+      // share no wall, so the shell runs on unbroken; only the back of
+      // the last molar is closed off.
+      const ring = 34
+      const last = ti === TEETH.length - 1
+      for (let r = 0; r < ring; r++) {
+        const th = (r / ring) * Math.PI * 2
+        const ca = Math.cos(th)
+        const sa = Math.sin(th)
+        if (Math.abs(ca) > 0.8 && !(last && ca > 0)) continue
+        const a = A * Math.sign(ca) * Math.pow(Math.abs(ca), 2 / 3)
+        const c = C * Math.sign(sa) * Math.pow(Math.abs(sa), 2 / 3)
+        const trim = 0.2 * H * Math.pow(Math.abs(ca), 6)
+        for (let lv = 0; lv < 3; lv++) place(a, c, trim + ((wallH - trim) * lv) / 2.4)
+      }
+    })
+  }
+
+  const n = mx.length
+  const cp = Math.cos(ALIGNER_PITCH)
+  const sp = Math.sin(ALIGNER_PITCH)
+  // The arch spans about z = +0.66 (front) to -0.82 (back molars)
+  const zMid = -0.08
+  return {
+    name: 'aligner',
+    animated: true,
+    framed: false,
+    contextAlpha: 0.45,
+    n,
+    kind: Uint8Array.from(kinds),
+    order: Float32Array.from(orders),
+    place(t, x, y, b) {
+      const yaw = 0.5 + t * ALIGNER_SPIN
+      const cy = Math.cos(yaw)
+      const sy = Math.sin(yaw)
+      for (let i = 0; i < n; i++) {
+        const px0 = mx[i]
+        const pz0 = mz[i] - zMid
+        const py0 = my[i] - 0.12
+        const x1 = px0 * cy + pz0 * sy
+        const z1 = -px0 * sy + pz0 * cy
+        const y2 = py0 * cp - z1 * sp
+        const z2 = py0 * sp + z1 * cp
+        const s = ALIGNER_FOCAL / (ALIGNER_FOCAL + z2)
+        x[i] = 0.5 + x1 * s * ALIGNER_SCALE
+        y[i] = 0.5 - y2 * s * ALIGNER_SCALE
+        b[i] = clamp01((1.2 - z2) / 2.4)
+      }
+    },
+  }
+}
+
 const cache = new Map<SceneName, Scene>()
 
 export function getScene(name: SceneName): Scene {
@@ -368,7 +557,9 @@ export function getScene(name: SceneName): Scene {
           ? makeFlood()
           : name === 'robot'
             ? makeBuilt('robot', buildRobot, 0.45)
-            : makeBuilt('rocket', buildRocket, 0.45)
+            : name === 'rocket'
+              ? makeBuilt('rocket', buildRocket, 0.45)
+              : makeAligner()
     cache.set(name, s)
   }
   return s

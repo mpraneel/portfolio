@@ -1,9 +1,9 @@
 import './about.css'
 
 const FACTS = [
-  { value: '12', label: 'Public projects on GitHub' },
-  { value: '5', label: 'Roles across industry and research' },
-  { value: 'May 2027', label: 'Bachelors degree in Computer Science, NC State' },
+  { value: 'GAEC Lab', label: 'Undergraduate Research Assistant, NC State, current' },
+  { value: 'Align Technology (Invisalign)', label: 'Software Engineering Intern, Product R&D, Summer 2026' },
+  { value: 'May 2027', label: 'B.S. Computer Science, NC State' },
 ]
 
 export default function About() {
@@ -12,7 +12,7 @@ export default function About() {
       <div className="container">
         <p className="mono-label">01 &middot; About</p>
         <h2 className="about__heading">
-          Built for <span className="accent-text"> complexity.</span>
+          About me
         </h2>
 
         <div className="about__grid">
@@ -23,15 +23,15 @@ export default function About() {
               the math and the systems design actually matter.
             </p>
             <p>
-              Right now I'm on the Product R&amp;D team at Align Technology,
-              working on 3D geometry and mesh processing for their clear aligners.
-              I've also built real-time telemetry pipelines, cloud-deployed backends,
-              AI systems using RAG and LLM classification,
-              and algorithms for spatial alignment and data quality.
+              This past summer I was on the Product R&amp;D team at Align Technology (Invisalign), writing production C++
+              for mesh processing in a pipeline for 3D-printed medical devices. Now I'm a research assistant
+              in NC State's GAEC Lab, fine-tuning a geospatial foundation model to map floods from satellite
+              imagery, while taking robotics courses that put kinematics and control on real hardware.
             </p>
             <p>
-              What matters most to me stays constant: understanding the problem,
-              then getting the fundamentals right, the data model, the algorithm, the performance.
+              Along the way I've built real-time telemetry pipelines, cloud-deployed backends, and AI systems
+              using RAG and LLM classification. What stays constant is how I work: understand the problem
+              first, then get the fundamentals right, from the data model to the algorithm to the performance.
             </p>
           </div>
 

@@ -115,13 +115,6 @@
   opacity: 0.5;
 }
 
-.hero__key--ring {
-  width: 9px;
-  height: 9px;
-  border: 1px solid var(--accent);
-  border-radius: 50%;
-}
-
 /* Kept whole where there is room; free to wrap on a phone */
 @media (min-width: 640px) {
   .hero__legend-note {

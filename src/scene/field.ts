@@ -12,7 +12,7 @@
      sparse share drifts out into a quiet field that stays behind the
      rest of the page.
 
-  Scenes that move (a turning globe, a swaying arm, a flickering plume)
+  Scenes that move (a turning satellite, a swaying arm, a flickering plume)
   get a draw loop while they are on screen. Otherwise the canvas only
   redraws when scroll or layout changes. With reduced motion there is
   no exit: the field shows its final sparse state and nothing moves.
@@ -360,17 +360,6 @@ export function startField(canvas: HTMLCanvasElement, reduced: boolean): Field {
       g.fillRect(x - size / 2, y - size / 2, size, size)
     }
 
-    // A marker ring, once the scene has formed
-    const ring = s.ring?.(time)
-    const ringA = ring ? ring.alpha * clamp01((resolve - 0.85) / 0.15) * (1 - clamp01(thin * 3)) : 0
-    if (ring && ringA > 0.02) {
-      g.globalAlpha = ringA
-      g.strokeStyle = accent
-      g.lineWidth = 1
-      g.beginPath()
-      g.arc(px(ring.u), py(ring.v), Math.max(4, box.size * 0.012), 0, Math.PI * 2)
-      g.stroke()
-    }
     g.globalAlpha = 1
   }
 

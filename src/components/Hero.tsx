@@ -10,23 +10,22 @@ import './hero.css'
   untouched; this component pins the hero for about one viewport of
   scroll, fades the copy, freezes the scene, and hands its exact points
   to the page field, which settles them into a scene picked at random
-  each time: the Earth, a flood map, a robot arm, a rocket, or a clear
-  aligner. The hero loop stays paused while the field has its points,
+  each time: a radar satellite, a flood map, a robot arm, a rocket, or
+  a clear aligner. The hero loop stays paused while the field has its points,
   and restarts when the visitor scrolls back to the top.
 */
 
-type Key = 'accent' | 'gray' | 'ring'
+type Key = 'accent' | 'gray'
 
 /* What each scene is, how to read it, and why it is here */
 const CAPTIONS: Record<SceneName, { title: string; legend: [Key, string][]; note: string }> = {
-  earth: {
-    title: 'the earth from orbit, the vantage point of the satellite imagery I work with',
+  satellite: {
+    title: 'a radar imaging satellite, the kind behind the flood imagery in my research',
     legend: [
-      ['accent', 'land'],
-      ['gray', 'ocean'],
-      ['ring', 'raleigh, nc'],
+      ['accent', 'satellite'],
+      ['gray', 'orbit'],
     ],
-    note: 'land traced from public map data, slowly turning',
+    note: 'radar sees through clouds, day or night',
   },
   flood: {
     title: "flood mapping from satellite radar, the focus of my research in NC State's GAEC Lab",

@@ -1,6 +1,6 @@
 /*
-  The scenes the hero cloud can resolve into: the Earth, a flood map, a
-  robot arm, a rocket, and a clear aligner. One is picked at random each
+  The scenes the hero cloud can resolve into: a radar satellite, a flood
+  map, a robot arm, a rocket, and a clear aligner. One is picked at random each
   time a visitor scrolls out of the hero.
 
   Every scene lives in a unit square (x right, y down) that the field
@@ -11,16 +11,9 @@
 */
 
 import { ACCENT, Builder, GRAY } from '../figures/shapes'
-import { LAND_B64, LAND_H, LAND_W } from './landmask'
 
-export type SceneName = 'earth' | 'flood' | 'robot' | 'rocket' | 'aligner'
-export const SCENE_NAMES: SceneName[] = ['earth', 'flood', 'robot', 'rocket', 'aligner']
-
-export interface Ring {
-  u: number
-  v: number
-  alpha: number
-}
+export type SceneName = 'satellite' | 'flood' | 'robot' | 'rocket' | 'aligner'
+export const SCENE_NAMES: SceneName[] = ['satellite', 'flood', 'robot', 'rocket', 'aligner']
 
 export interface Scene {
   name: SceneName
@@ -35,8 +28,6 @@ export interface Scene {
   order: Float32Array
   /* Unit-square positions and brightness (0 to 1) at time t, in seconds */
   place(t: number, x: Float32Array, y: Float32Array, b: Float32Array): void
-  /* An optional marker ring, such as a city on the globe */
-  ring?(t: number): Ring | null
 }
 
 const TAU = Math.PI * 2
@@ -50,84 +41,6 @@ function mulberry(seed: number): () => number {
     t = Math.imul(t ^ (t >>> 15), t | 1)
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-// ---- Earth --------------------------------------------------------------
-
-const SPHERE_SAMPLES = 7200
-const OCEAN_KEEP = 1 / 7
-const EARTH_TILT = 0.38
-const EARTH_SPIN = 0.045
-const EARTH_LON0 = (-78.68 * Math.PI) / 180 + 0.5
-const RALEIGH = { lat: (35.78 * Math.PI) / 180, lon: (-78.68 * Math.PI) / 180 }
-const EARTH_R = 0.48
-
-function makeEarth(): Scene {
-  const bin = atob(LAND_B64)
-  const mask = new Uint8Array(bin.length)
-  for (let i = 0; i < bin.length; i++) mask[i] = bin.charCodeAt(i)
-  const isLand = (lat: number, lon: number): boolean => {
-    const r = Math.min(LAND_H - 1, Math.max(0, Math.floor(90 - lat)))
-    const c = Math.min(LAND_W - 1, Math.max(0, Math.floor(lon + 180)))
-    const i = r * LAND_W + c
-    return (mask[i >> 3] & (1 << (i & 7))) !== 0
-  }
-
-  const rand = mulberry(7)
-  const lats: number[] = []
-  const lons: number[] = []
-  const kinds: number[] = []
-  const golden = Math.PI * (3 - Math.sqrt(5))
-  for (let i = 0; i < SPHERE_SAMPLES; i++) {
-    const y = 1 - ((i + 0.5) / SPHERE_SAMPLES) * 2
-    const lat = (Math.asin(y) * 180) / Math.PI
-    let lon = ((i * golden * 180) / Math.PI) % 360
-    lon = lon > 180 ? lon - 360 : lon
-    const land = isLand(lat, lon)
-    if (!land && rand() > OCEAN_KEEP) continue
-    lats.push((lat * Math.PI) / 180)
-    lons.push((lon * Math.PI) / 180)
-    kinds.push(land ? ACCENT : GRAY)
-  }
-  const n = lats.length
-  const cosLat = Float32Array.from(lats, Math.cos)
-  const sinLat = Float32Array.from(lats, Math.sin)
-  // Equator first, poles last: the globe fills in as bands
-  const order = Float32Array.from(lats, (l) => Math.abs(l) / (Math.PI / 2))
-  const ct = Math.cos(EARTH_TILT)
-  const st = Math.sin(EARTH_TILT)
-
-  const project = (cl: number, sl: number, lon: number, t: number): [number, number, number] => {
-    const dl = lon - (EARTH_LON0 + t * EARTH_SPIN)
-    const x = cl * Math.sin(dl)
-    const z = cl * Math.cos(dl)
-    const y2 = sl * ct - z * st
-    const z2 = sl * st + z * ct
-    return [0.5 + x * EARTH_R, 0.5 - y2 * EARTH_R, z2]
-  }
-
-  return {
-    name: 'earth',
-    animated: true,
-    framed: false,
-    contextAlpha: 0.5,
-    n,
-    kind: Uint8Array.from(kinds),
-    order,
-    place(t, x, y, b) {
-      for (let i = 0; i < n; i++) {
-        const [u, v, z] = project(cosLat[i], sinLat[i], lons[i], t)
-        x[i] = u
-        y[i] = v
-        // The far side reads dimmer, as in the hero
-        b[i] = (z + 1) / 2
-      }
-    },
-    ring(t) {
-      const [u, v, z] = project(Math.cos(RALEIGH.lat), Math.sin(RALEIGH.lat), RALEIGH.lon, t)
-      return z > 0.05 ? { u, v, alpha: Math.min(1, z * 3) } : null
-    },
   }
 }
 
@@ -545,14 +458,153 @@ function makeAligner(): Scene {
   }
 }
 
+// ---- Satellite ------------------------------------------------------------
+
+/* Sways around a three-quarter view instead of spinning, so the wings
+   never turn edge-on and the silhouette always reads */
+const SAT_SWAY = 0.5
+const SAT_SWAY_RATE = 0.2
+const SAT_PITCH = -0.38
+const SAT_ROLL = 0.18
+const SAT_FOCAL = 4.5
+const SAT_SCALE = 0.3
+
+/* A radar imaging satellite in its classic silhouette: a box bus drawn
+   by its edges, two solar wings of three panels each on booms, and a
+   radar dish underneath with its feed. A faint gray orbit ring sits
+   around it. Sways slowly. Model space: y up. */
+function makeSatellite(): Scene {
+  const mx: number[] = []
+  const my: number[] = []
+  const mz: number[] = []
+  const kinds: number[] = []
+  const orders: number[] = []
+  const push = (p: number[], kind: number): void => {
+    mx.push(p[0])
+    my.push(p[1])
+    mz.push(p[2])
+    kinds.push(kind)
+    // Unfolds from the bus outward: body, then dish, then the wings
+    orders.push(clamp01(Math.hypot(p[0], p[1] * 0.8, p[2]) / 1.7))
+  }
+  const lerp3 = (a: number[], b: number[], f: number): number[] => [
+    a[0] + (b[0] - a[0]) * f,
+    a[1] + (b[1] - a[1]) * f,
+    a[2] + (b[2] - a[2]) * f,
+  ]
+  const edge = (a: number[], b: number[], n: number, kind = ACCENT): void => {
+    for (let i = 0; i <= n; i++) push(lerp3(a, b, i / n), kind)
+  }
+
+  // Bus: a box, all twelve edges, plus a sparse face grid for body
+  const B = [0.24, 0.26, 0.24]
+  const c = (sx: number, sy: number, sz: number): number[] => [sx * B[0], sy * B[1], sz * B[2]]
+  for (const sy of [-1, 1]) {
+    edge(c(-1, sy, -1), c(1, sy, -1), 12)
+    edge(c(-1, sy, 1), c(1, sy, 1), 12)
+    edge(c(-1, sy, -1), c(-1, sy, 1), 12)
+    edge(c(1, sy, -1), c(1, sy, 1), 12)
+  }
+  for (const [sx, sz] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    edge(c(sx, -1, sz), c(sx, 1, sz), 12)
+  }
+  for (let i = 1; i < 4; i++) {
+    const f = -1 + i * 0.5
+    edge(c(-1, f, 1), c(1, f, 1), 10)
+    edge(c(-1, f, -1), c(1, f, -1), 10)
+  }
+
+  // Solar wings: a boom out each side, then three panels with gaps
+  for (const side of [-1, 1]) {
+    const x0 = side * B[0]
+    edge([x0, 0, 0], [side * 0.42, 0, 0], 8)
+    for (let k = 0; k < 3; k++) {
+      const a = side * (0.42 + k * 0.4)
+      const b = side * (0.42 + k * 0.4 + 0.36)
+      const h = 0.2
+      // Panel outline
+      edge([a, 0, -h], [b, 0, -h], 14)
+      edge([a, 0, h], [b, 0, h], 14)
+      edge([a, 0, -h], [a, 0, h], 8)
+      edge([b, 0, -h], [b, 0, h], 8)
+      // Cell lines across the panel
+      for (let q = 1; q < 4; q++) edge([a + (b - a) * (q / 4), 0, -h], [a + (b - a) * (q / 4), 0, h], 7)
+      edge([a, 0, 0], [b, 0, 0], 12)
+    }
+  }
+
+  // Dish under the bus: a shallow bowl of rings, and a feed strut
+  const dishY = -B[1] - 0.04
+  for (let r = 1; r <= 4; r++) {
+    const rad = r * 0.105
+    const depth = rad * rad * 0.9
+    const n = 10 + r * 7
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2
+      push([Math.cos(a) * rad, dishY - 0.24 + depth, Math.sin(a) * rad], ACCENT)
+    }
+  }
+  edge([0, dishY, 0], [0, dishY - 0.24, 0], 6)
+  for (const a of [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3]) {
+    edge([Math.cos(a) * 0.42, dishY - 0.24 + 0.159, Math.sin(a) * 0.42], [0, dishY - 0.08 - 0.24, 0], 9)
+  }
+
+  // A faint orbit ring around the whole figure
+  for (let i = 0; i < 110; i++) {
+    const a = (i / 110) * Math.PI * 2
+    push([Math.cos(a) * 1.9, Math.sin(a) * 0.18 - 0.05, Math.sin(a) * 1.2], GRAY)
+  }
+
+  const n = mx.length
+  const cp = Math.cos(SAT_PITCH)
+  const sp = Math.sin(SAT_PITCH)
+  const cr = Math.cos(SAT_ROLL)
+  const sr = Math.sin(SAT_ROLL)
+  return {
+    name: 'satellite',
+    animated: true,
+    framed: false,
+    contextAlpha: 0.35,
+    n,
+    kind: Uint8Array.from(kinds),
+    order: Float32Array.from(orders),
+    place(t, x, y, b) {
+      const yaw = 0.3 + Math.sin(t * SAT_SWAY_RATE) * SAT_SWAY
+      const cy = Math.cos(yaw)
+      const sy = Math.sin(yaw)
+      for (let i = 0; i < n; i++) {
+        const px0 = mx[i]
+        const py0 = my[i] + 0.08
+        const pz0 = mz[i]
+        // Turn, bank a little, then tip toward the viewer
+        const x1 = px0 * cy + pz0 * sy
+        const z1 = -px0 * sy + pz0 * cy
+        const x2 = x1 * cr - py0 * sr
+        const y1 = x1 * sr + py0 * cr
+        const y2 = y1 * cp - z1 * sp
+        const z2 = y1 * sp + z1 * cp
+        const s = SAT_FOCAL / (SAT_FOCAL + z2)
+        x[i] = 0.5 + x2 * s * SAT_SCALE
+        y[i] = 0.5 - y2 * s * SAT_SCALE
+        b[i] = clamp01((1.8 - z2) / 3.6)
+      }
+    },
+  }
+}
+
 const cache = new Map<SceneName, Scene>()
 
 export function getScene(name: SceneName): Scene {
   let s = cache.get(name)
   if (!s) {
     s =
-      name === 'earth'
-        ? makeEarth()
+      name === 'satellite'
+        ? makeSatellite()
         : name === 'flood'
           ? makeFlood()
           : name === 'robot'

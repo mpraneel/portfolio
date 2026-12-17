@@ -1,37 +1,54 @@
-# praneelmagapu.me
+# Praneel Magapu · praneelmagapu.me
 
-Portfolio site. Vite, React, TypeScript. Deploys to GitHub Pages on the root custom domain.
+A portfolio about software at the boundary of systems, geometry, and perception. Built with React, TypeScript, and Vite; prerendered to static HTML for GitHub Pages.
 
-## Run locally
+## Development
 
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-Dev server with hot reload at http://localhost:5173.
+Node 22 or newer is recommended. `npm run check` runs TypeScript checks.
 
 ## Build and preview
 
-```bash
+```sh
 npm run build
 npm run preview
 ```
 
-## Deploy
+The build type-checks, bundles, prerenders the public professional record, then verifies deployment assets and private CV exclusion. React hydrates that HTML for the interactive controls. No application server, database, credentials, analytics, or external font service is needed.
 
-Full GitHub Pages deploy steps arrive once the site is complete. The short version: `npm run deploy` builds and pushes `dist/` to the `gh-pages` branch via the `gh-pages` package. `public/CNAME` carries the custom domain into every deploy.
+## Browser checks
+
+```sh
+npx playwright install chromium
+npm run build
+npm test
+```
+
+To use installed Google Chrome instead: `BROWSER_CHANNEL=chrome npm test`.
+
+The suite starts a production preview and checks four viewport widths (320, 390, 768, 1440), WCAG A/AA rules through axe, mobile navigation and Escape handling, project disclosures, the joint-angle control, legacy links, clipboard success/failure, reduced motion, print visibility, and content without JavaScript. Automated accessibility checks complement visual and keyboard review; they are not a conformance certification.
+
+## Deployment
+
+`npm run deploy` builds and publishes `dist/` to the `gh-pages` branch using the authenticated local Git identity. This changes the live website. `static/CNAME` preserves the custom domain. GitHub Pages should serve that branch at its root, with HTTPS enabled in repository settings.
+
+**Private CVs must stay private.** The two supplied source CVs remain in `public/`, ignored by Git. Vite deliberately uses `static/` as its public directory, so nothing in `public/` is copied or served. Do not move source CVs into `static/`. The build fails if a PDF is found in `dist/`, or either supplied source CV becomes tracked. The Print résumé action uses a separately composed HTML view, not a source file.
 
 ## Structure
 
-```
-public/          CNAME, resume.pdf
-src/
-  components/    Nav, Hero, About, Projects, ProjectCard, Experience, Skills, Contact, Icons
-  hero/          icp.ts (registration simulation, rocket point cloud), render.ts (canvas renderer)
-  styles/        tokens.css (theme variables), global.css
-```
+- `src/data.ts`: sourced project, experience, and research content.
+- `src/components/`: page sections, shared SVG figures, and print résumé.
+- `src/styles/tokens.css`: palette, font families, and self-hosted font faces.
+- `src/styles/global.css`: layout, typography, responsive rules, and print styles.
+- `static/`: reviewed deployment assets only: domain, fonts and license, favicon, share image, robots, sitemap.
+- `scripts/prerender.mjs`: ephemeral SSR compilation for static HTML; no runtime server.
+- `scripts/check-build.mjs`: deployment and CV privacy checks.
+- `tests/portfolio.spec.ts`: browser regression suite.
 
-## Current state
+The figures are deterministic illustrations, not measured project outputs. The arm control demonstrates forward kinematics in an illustrative two-link arm; it does not claim to run the linked C++ safety supervisor. Native `<details>` keeps technical notes accessible without JavaScript. Old `#/projects`, `#/experience`, `#/skills`, and other section links are migrated after hydration.
 
-All sections built: hero with ICP icosahedron animation, About, Projects, Experience timeline, Skills, and Contact. 
+See [design and content decisions](docs/design-and-content.md) for the assessment and factual boundaries.

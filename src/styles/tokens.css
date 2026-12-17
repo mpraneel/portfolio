@@ -1,93 +1,28 @@
-/*
-  Design tokens.
-  Concept: noise resolving into structure.
-*/
-
+/* 4px spacing base. Layout steps: 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 112.
+   Paper, graphite and oxide: inspired by engineering drawings and field notebooks. */
 :root {
-  color-scheme: dark;
-
-  /* ---- Color ---------------------------------------------------- */
-  --ink: #0b0d10;          /* page base */
-  --surface: #12151a;      /* raised areas, used sparingly */
-  --hairline: #1f242b;     /* 1px rules in place of boxes */
-
-  --text: #e8e6e1;         /* primary, 15.6:1 on ink */
-  --text-2: #8b919a;       /* secondary, 6.1:1 on ink */
-
-  --accent: #5be0cf;       /* radar teal, 12.0:1 on ink. Used only for links,
-                              the active nav item, focus, and converged points */
-  --accent-ink: #0b0d10;   /* text drawn on the accent (selection) */
-
-  /* ---- Canvas: point cloud ------------------------------------ */
-  /* The hero reads these at startup. --pt-src and --pt-far must stay
-     6-digit hex because render.ts interpolates between them. */
-  --pt-ref: rgba(139, 145, 154, 0.42);    /* target cloud, quiet gray */
-  /* Points read as switched off until they align, then light up: dim
-     slate far from their target, muted teal close to it, and the full
-     accent only once locked */
-  --pt-src: #2a8a80;                      /* low residual: muted teal */
-  --pt-far: #3b4f57;                      /* high residual: dim slate */
-  --pt-locked: #5be0cf;                   /* locked: full accent */
-  --pt-line: rgba(91, 224, 207, 0.2);     /* correspondence lines */
-  --pt-ambient: rgba(139, 145, 154, 0.45);/* background field */
-  --pt-link: rgba(139, 145, 154, 0.1);    /* links between field points */
-
-  --nav-bg: var(--ink);                   /* solid fill, no blur */
-
-  /* ---- Type ---------------------------------------------------- */
-  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-
-  --weight-regular: 400;
-  --weight-medium: 500;
-  --weight-semibold: 600;
-
-  /* Sizes */
-  --text-mono: 0.8125rem;                               /* 13px annotations */
-  --text-small: 0.9375rem;                              /* 15px nav, meta */
-  --text-body: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);/* 17 to 18px */
-  --text-h3: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);   /* role, project title */
-  --text-h2: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);   /* section heading */
-  --text-display: clamp(3rem, 1.8rem + 5.4vw, 6.5rem);  /* name in hero */
-
-  --tracking-tight: -0.02em;   /* all headings */
-  --tracking-display: -0.03em; /* the display size only, where -0.02 looks loose */
-  --tracking-mono: 0;
-
-  --leading-tight: 1.05;
-  --leading-heading: 1.15;
-  --leading-body: 1.6;
-
-  --measure: 65ch;             /* body line-length cap */
-
-  /* ---- Layout -------------------------------------------------- */
-  --grid-cols: 12;
-  --grid-max: 1200px;
-  --grid-gutter: clamp(16px, 2vw, 24px);
-  --grid-margin: clamp(20px, 5vw, 64px);
-
-  /* Spacing, 4px base */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 64px;
-  --space-9: 96px;
-  --space-10: clamp(72px, 9vw, 128px);  /* above and below each section */
-
-  --rule: 1px solid var(--hairline);
-  --radius: 0;                 /* square everywhere; focus ring gets 2px */
-
-  /* ---- Motion -------------------------------------------------- */
-  /* One curve for everything. GSAP uses the same values from motion.ts. */
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-short: 200ms;          /* hover, focus */
-  --dur-reveal: 800ms;         /* text reveal per line */
-
-  --nav-h: 56px;
-  --reveal-distance: 12px;
-  --reveal-stagger: 60ms;
+  color-scheme: light;
+  --paper: #f6f4ed;
+  --wash: #eeece2;
+  --ink: #262b24;
+  --muted: #65685e;
+  --accent: #a34625;
+  --line: #d4d5ca;
+  --sans: 'Geist', Arial, sans-serif;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --mono: 'Geist Mono', ui-monospace, monospace;
+}
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/geist-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/geist-mono-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }

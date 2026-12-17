@@ -2,3 +2,9 @@ node_modules
 dist
 .DS_Store
 *.local
+
+# Private source CVs: never stage or publish
+/public/Praneel_Magapu_CV*.pdf
+*.tsbuildinfo
+/test-results/
+/playwright-report/

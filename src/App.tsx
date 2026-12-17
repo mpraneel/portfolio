@@ -1,23 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import Nav from './components/Nav'
-import Hero from './components/Hero'
-import About from './components/About'
-import Projects from './components/Projects'
-import Experience from './components/Experience'
-import Skills from './components/Skills'
-import Contact from './components/Contact'
+import Home from './components/Home'
+import SectionPage from './components/SectionPage'
 import { startField, type Field } from './scene/field'
-import { ScrollTrigger, reducedMotion, scrollToHash, setupReveals, startSmoothScroll } from './motion/motion'
+import { ScrollTrigger, getLenis, startSmoothScroll } from './motion/motion'
+import { useRoute } from './router'
 
 export default function App() {
   const fieldRef = useRef<HTMLCanvasElement>(null)
   const [field, setField] = useState<Field | null>(null)
+  const route = useRoute()
+  const onHome = route === 'landing' || route === 'explore'
 
   // The page-wide point field behind everything
   useEffect(() => {
     const canvas = fieldRef.current
     if (!canvas) return
-    const f = startField(canvas, reducedMotion())
+    const f = startField(canvas)
     setField(f)
     return () => {
       f.destroy()
@@ -25,50 +24,32 @@ export default function App() {
     }
   }, [])
 
-  // Smooth scroll, in-page links through it, and line reveals once
-  // the fonts are in (lines are measured from the real glyphs)
+  // Smooth scrolling for the section pages
   useEffect(() => {
     ScrollTrigger.config({ ignoreMobileResize: true })
-    const stopScroll = startSmoothScroll()
-
-    const onClick = (e: MouseEvent): void => {
-      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]')
-      if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return
-      e.preventDefault()
-      scrollToHash(a.getAttribute('href')!)
-    }
-    document.addEventListener('click', onClick)
-
-    let cancelled = false
-    let stopReveals = (): void => undefined
-    document.fonts.ready.then(() => {
-      if (cancelled) return
-      stopReveals = setupReveals()
-      ScrollTrigger.refresh()
-    })
-
-    return () => {
-      cancelled = true
-      stopReveals()
-      document.removeEventListener('click', onClick)
-      stopScroll()
-    }
+    return startSmoothScroll()
   }, [])
+
+  // The home stage never scrolls; section pages do, over a quiet field
+  useEffect(() => {
+    document.documentElement.classList.toggle('is-home', onHome)
+    const lenis = getLenis()
+    if (onHome) lenis?.stop()
+    else {
+      lenis?.start()
+      field?.background()
+    }
+  }, [onHome, field])
 
   return (
     <>
       <canvas ref={fieldRef} className="field" aria-hidden="true" />
-      <Nav />
-      <div className="page">
-        <main>
-          <Hero field={field} />
-          <About />
-          <Projects />
-          <Experience />
-          <Skills />
-        </main>
-        <Contact />
-      </div>
+      <Nav solid={!onHome} />
+      {route === 'landing' || route === 'explore' ? (
+        <Home field={field} view={route} />
+      ) : (
+        <SectionPage id={route} />
+      )}
     </>
   )
 }

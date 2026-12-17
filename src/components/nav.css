@@ -17,8 +17,8 @@
 .nav__inner {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   height: 100%;
-  gap: var(--space-7);
 }
 
 .nav__brand {
@@ -30,25 +30,6 @@
 
 .nav__brand:hover {
   text-decoration: none;
-}
-
-.nav__links {
-  display: flex;
-  gap: var(--space-6);
-  margin-right: auto;
-}
-
-.nav__link {
-  color: var(--text-2);
-  font-size: var(--text-small);
-}
-
-.nav__link:hover {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.nav__link[aria-current] {
   color: var(--accent);
 }
 
@@ -68,82 +49,4 @@
 
 .nav__icon:hover {
   color: var(--text);
-}
-
-.nav__burger {
-  display: none;
-  position: relative;
-  width: 32px;
-  height: 32px;
-  margin-right: -6px;
-}
-
-.nav__burger-bar {
-  position: absolute;
-  left: 7px;
-  right: 7px;
-  height: 1px;
-  background: var(--text);
-  transition: transform var(--dur-short) var(--ease);
-}
-
-.nav__burger-bar:first-child {
-  top: 12px;
-}
-
-.nav__burger-bar:last-child {
-  top: 19px;
-}
-
-.nav__burger-bar.is-x1 {
-  transform: translateY(3.5px) rotate(45deg);
-}
-
-.nav__burger-bar.is-x2 {
-  transform: translateY(-3.5px) rotate(-45deg);
-}
-
-@media (max-width: 760px) {
-  .nav__inner {
-    gap: var(--space-5);
-    justify-content: space-between;
-  }
-
-  .nav__actions {
-    gap: var(--space-4);
-  }
-
-  .nav__burger {
-    display: block;
-  }
-
-  /* Full-height sheet under the bar: plain list, hairline rows */
-  .nav__links {
-    position: fixed;
-    inset: var(--nav-h) 0 0;
-    flex-direction: column;
-    gap: 0;
-    margin: 0;
-    padding: var(--space-5) var(--grid-margin);
-    background: var(--ink);
-    visibility: hidden;
-    opacity: 0;
-    transition:
-      opacity var(--dur-short) var(--ease),
-      visibility 0s linear var(--dur-short);
-  }
-
-  .nav__links.is-open {
-    visibility: visible;
-    opacity: 1;
-    transition: opacity var(--dur-short) var(--ease);
-  }
-
-  .nav__link {
-    font-size: var(--text-h3);
-    color: var(--text);
-    letter-spacing: var(--tracking-tight);
-    padding-block: var(--space-4);
-    border-bottom: var(--rule);
-  }
 }

@@ -1,0 +1,201 @@
+/* The carousel view sits over the field, which draws the scene. */
+.explore {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.explore.is-visible {
+  visibility: visible;
+}
+
+/* Caption for the scene on show: a figure label, top left */
+.explore__caption {
+  position: absolute;
+  top: calc(var(--nav-h) + var(--space-5));
+  left: var(--grid-margin);
+  max-width: min(62ch, 40vw);
+  opacity: 0;
+}
+
+.explore.is-visible .explore__caption {
+  animation: explore-fade 0.9s var(--ease) 0.2s both;
+}
+
+.explore__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-4);
+  margin-top: var(--space-1);
+}
+
+.explore__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.explore__key {
+  width: 6px;
+  height: 6px;
+}
+
+.explore__key--accent {
+  background: var(--accent);
+}
+
+.explore__key--gray {
+  background: var(--text-2);
+  opacity: 0.5;
+}
+
+/* Blocks float around the scene, each on its own slow bob */
+.explore__block {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 16.5rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: var(--space-1);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  color: var(--text);
+  text-decoration: none;
+  pointer-events: auto;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition:
+    border-color var(--dur-short) var(--ease),
+    color var(--dur-short) var(--ease);
+}
+
+.explore.is-visible .explore__block {
+  animation:
+    explore-in 0.8s var(--ease) var(--enter-delay) both,
+    explore-bob 5.5s ease-in-out var(--bob-delay) infinite;
+}
+
+.explore__block:hover {
+  text-decoration: none;
+  border-color: var(--accent);
+}
+
+.explore__block:hover .explore__block-name,
+.explore__block:hover .explore__block-arrow {
+  color: var(--accent);
+}
+
+.explore__block-name {
+  font-size: 1.125rem;
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tight);
+  transition: color var(--dur-short) var(--ease);
+}
+
+.explore__block-line {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-size: 0.75rem;
+}
+
+.explore__block-arrow {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  margin-top: 4px;
+  color: var(--text-2);
+  transition: color var(--dur-short) var(--ease);
+}
+
+@keyframes explore-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The blocks' entrance and bob both own transform, so the bob keeps
+   the centering offset and the entrance only touches opacity */
+@keyframes explore-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes explore-bob {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateY(0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateY(-9px);
+  }
+}
+
+/* Phones: the scene sits up top, the blocks in a grid below it */
+@media (max-width: 759px) {
+  .explore__caption {
+    max-width: none;
+    right: var(--grid-margin);
+    top: calc(var(--nav-h) + var(--space-3));
+  }
+
+  /* Room is short up top: title and legend only */
+  .explore__note {
+    display: none;
+  }
+
+  .explore__blocks {
+    position: absolute;
+    left: var(--grid-margin);
+    right: var(--grid-margin);
+    bottom: var(--space-5);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+  }
+
+  .explore__block {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    transform: none;
+  }
+
+  .explore__block:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .explore.is-visible .explore__block {
+    animation:
+      explore-in 0.8s var(--ease) var(--enter-delay) both,
+      explore-bob-flat 5.5s ease-in-out var(--bob-delay) infinite;
+  }
+
+  .explore__block-line {
+    font-size: 0.6875rem;
+  }
+}
+
+@keyframes explore-bob-flat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}

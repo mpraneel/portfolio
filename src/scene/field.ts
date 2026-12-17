@@ -1,88 +1,97 @@
 /*
   The page-wide point field: one fixed canvas behind all content.
 
-  It carries the hero's exit, in two stages, both scrubbed to scroll:
-  1. resolve (0 to 1): a scene (see scenes.ts) forms in the middle of
-     the screen. Its context points fade in in settle order, while the
-     hero's own points, picked up exactly where the hero last drew them,
-     fly into the scene's structure. They travel gray and turn accent
-     as they settle.
-  2. thin (0 to 1): once the pin releases, the scene rides up with the
-     hero (it follows an anchor element); most of it fades while a
-     sparse share drifts out into a quiet field that stays behind the
-     rest of the page.
+  It runs in one of four modes:
+  - idle: nothing drawn (the landing page, where the hero has the stage)
+  - warp: the hyperspeed entrance. The hero's own points, picked up
+    exactly where the hero last drew them, streak outward past the
+    viewer; then the first scene's points streak in from beyond the
+    edges and settle into place.
+  - carousel: a scene (see scenes.ts) in the middle of the screen. Every
+    few seconds it dissolves into the next: the old points drift apart
+    and fade while the new ones gather out of a loose scatter.
+  - background: a sparse, quiet field behind the section pages, sliding
+    gently with scroll.
 
-  Scenes that move (a turning satellite, a swaying arm, a flickering plume)
-  get a draw loop while they are on screen. Otherwise the canvas only
-  redraws when scroll or layout changes. With reduced motion there is
-  no exit: the field shows its final sparse state and nothing moves.
+  The draw loop runs only while something is moving; in the background
+  mode the canvas redraws only on scroll or resize.
 */
 
 import type { HeroSnapshot } from '../hero/render'
 import { ACCENT } from '../figures/shapes'
-import { getScene, type Scene, type SceneName } from './scenes'
+import { getScene, pickScene, type Scene, type SceneName } from './scenes'
 
 const MAX_DPR = 2
-/* The sparse field keeps about one point per this many square pixels */
+/* Seconds each scene stays before dissolving into the next */
+const HOLD_S = 6
+const DISSOLVE_OUT_S = 1.3
+const DISSOLVE_IN_S = 1.6
+const WARP_OUT_S = 0.75
+/* Share of the warp-out at which the page switches underneath */
+const WARP_SWITCH = 0.55
+const WARP_IN_S = 1.1
+const WARP_STARS = 520
 const FIELD_AREA_PER_POINT = 6500
-/* Share of the resolve each hero point spends in flight */
-const FLIGHT = 0.4
-/* easeOutBack strength: lands just past its spot and settles */
-const OVERSHOOT = 0.7
-/* Context points fade in over this share of the resolve, in settle order */
-const SCAN_START = 0.04
-const SCAN_END = 0.5
-/* Share of the resolve over which the field takes over from the hero canvas */
-export const HANDOFF = 0.06
-const PARALLAX = 0.05
-const TRAIL = 0.08
-const HERO_WIDE = 880
 const FIELD_ALPHA = 0.38
+const PARALLAX = 0.05
+const BG_FADE_S = 0.7
 
-/* Scene placement. hero.css places the caption from the same numbers. */
+/* Scene placement. explore.css mirrors these numbers. */
 export function sceneRect(w: number, h: number): { x: number; y: number; size: number } {
-  const narrow = w < 640
-  const size = narrow ? Math.min(w - 40, h * 0.56) : Math.min(w * 0.62, h * 0.66)
-  return { x: (w - size) / 2, y: h * (narrow ? 0.44 : 0.46) - size / 2, size }
+  const narrow = w < 760
+  const size = narrow ? Math.min(w - 48, h * 0.36) : Math.min(w * 0.42, h * 0.58)
+  const cy = narrow ? h * 0.4 : h * 0.47
+  return { x: (w - size) / 2, y: cy - size / 2, size }
 }
 
-function easeOutBack(t: number): number {
-  const u = t - 1
-  return 1 + (OVERSHOOT + 1) * u * u * u + OVERSHOOT * u * u
+const easeOut = (t: number): number => (t >= 1 ? 1 : t <= 0 ? 0 : 1 - Math.pow(2, -10 * t))
+const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v)
+
+/* Points frozen on their way out: screen positions, strength, color */
+interface Outgoing {
+  style: 'dissolve' | 'warp'
+  start: number
+  x: Float32Array
+  y: Float32Array
+  a: Float32Array
+  accent: Uint8Array
+  dirX: Float32Array
+  dirY: Float32Array
+  switched: boolean
+  onSwitch?: () => void
 }
 
-function easeOut(t: number): number {
-  return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)
-}
-
-function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v
-}
-
-function mulberry(seed: number): () => number {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
+/* The scene on screen, with how it arrived */
+interface Incoming {
+  scene: Scene
+  entry: 'warp' | 'dissolve'
+  start: number
+  sceneT0: number
+  ux: Float32Array
+  uy: Float32Array
+  ub: Float32Array
+  delay: Float32Array
+  dirX: Float32Array
+  dirY: Float32Array
+  far: Float32Array
 }
 
 export interface Field {
-  /* Start an exit: these hero points resolve into this scene */
-  begin(snap: HeroSnapshot | null, scene: SceneName): void
-  /* Back to rest, as when the visitor returns to the top */
-  end(): void
-  /* The scene moves with this element once it scrolls above the viewport top */
-  setAnchor(el: HTMLElement | null): void
-  setResolve(p: number): void
-  setThin(p: number): void
+  /* Hyperspeed from the hero into the carousel. onSwitch fires mid-warp,
+     when the page underneath should change. */
+  warp(snap: HeroSnapshot | null, onSwitch: () => void): void
+  /* Show the carousel, dissolving in, and keep it cycling */
+  carousel(): void
+  /* The quiet field behind a section page */
+  background(): void
+  /* Clear the stage for the landing page */
+  idle(): void
+  /* Called with each scene as it arrives */
+  onScene(cb: (name: SceneName) => void): () => void
   destroy(): void
 }
 
-export function startField(canvas: HTMLCanvasElement, reduced: boolean): Field {
+export function startField(canvas: HTMLCanvasElement): Field {
   const ctx = canvas.getContext('2d')
   const css = getComputedStyle(document.documentElement)
   const accent = css.getPropertyValue('--accent').trim() || '#5be0cf'
@@ -92,109 +101,27 @@ export function startField(canvas: HTMLCanvasElement, reduced: boolean): Field {
   let width = 0
   let height = 0
   let dpr = 1
-  let resolve = 0
-  let thin = 0
-  let pending = 0
-  let raf = 0
-  let looping = false
-  let last = 0
-  let time = 0
   let box = { x: 0, y: 0, size: 0 }
-  let lift = 0
-  let anchor: HTMLElement | null = null
-  let share = 0
+  let mode: 'idle' | 'warp' | 'carousel' | 'background' = 'idle'
+  let outgoing: Outgoing[] = []
+  let incoming: Incoming | null = null
+  let formedAt = 0
+  let bgAlpha = 0
+  let bgTarget = 0
+  let bgX = new Float32Array(0)
+  let bgY = new Float32Array(0)
+  let raf = 0
+  let lastNow = 0
+  const listeners = new Set<(name: SceneName) => void>()
 
-  let scene: Scene | null = null
-  let source: HeroSnapshot | null = null
-
-  // Scene points, in unit space for the current time
-  let ux = new Float32Array(0)
-  let uy = new Float32Array(0)
-  let ub = new Float32Array(0)
-  /* Scene points a hero point is flying to; those are drawn by the hero point */
-  let owned = new Uint8Array(0)
-  let sceneKey = new Float32Array(0)
-  let sceneField = new Float32Array(0)
-
-  // Hero points
-  let h = 0
-  let sx = new Float32Array(0)
-  let sy = new Float32Array(0)
-  let bend = new Float32Array(0)
-  let target = new Uint32Array(0)
-  let delay = new Float32Array(0)
-  let alpha0 = new Float32Array(0)
-  let hot = new Uint8Array(0)
-  let heroKey = new Float32Array(0)
-  let heroField = new Float32Array(0)
-
+  const now = (): number => performance.now() / 1000
   const px = (u: number): number => box.x + u * box.size
-  const py = (v: number): number => box.y + lift + v * box.size
+  const py = (v: number): number => box.y + v * box.size
 
-  /* Lay the scene out and hand each hero point a spot in its structure.
-     Both sides are split into vertical strips in x order and matched top
-     to bottom, so flight paths run roughly parallel instead of crossing. */
-  function assign(): void {
-    if (!scene) return
-    const s = scene
-    const r = mulberry(13)
-    ux = new Float32Array(s.n)
-    uy = new Float32Array(s.n)
-    ub = new Float32Array(s.n)
-    s.place(time, ux, uy, ub)
-    owned = new Uint8Array(s.n)
-    sceneKey = Float32Array.from({ length: s.n }, () => r())
-    sceneField = Float32Array.from({ length: s.n * 2 }, () => r())
-
-    h = source ? source.x.length : 0
-    sx = new Float32Array(h)
-    sy = new Float32Array(h)
-    bend = new Float32Array(h)
-    target = new Uint32Array(h)
-    delay = new Float32Array(h)
-    alpha0 = new Float32Array(h)
-    hot = new Uint8Array(h)
-    heroKey = new Float32Array(h)
-    heroField = new Float32Array(h * 2)
-
-    if (source && h > 0) {
-      const src = source
-      sx.set(src.x)
-      sy.set(src.y)
-      // Spots for hero points: accent points, thinned evenly if there are more
-      const spots: number[] = []
-      for (let i = 0; i < s.n; i++) if (s.kind[i] === ACCENT) spots.push(i)
-      spots.sort((a, b) => ux[a] - ux[b])
-      const picked =
-        spots.length > h ? Array.from({ length: h }, (_, k) => spots[Math.floor((k * spots.length) / h)]) : spots
-      const strips = 14
-      const pts = Array.from({ length: h }, (_, i) => i).sort((a, b) => sx[a] - sx[b])
-      const narrow = width < HERO_WIDE
-      for (let st = 0; st < strips; st++) {
-        const ps = pts.slice(Math.floor((st * h) / strips), Math.floor(((st + 1) * h) / strips))
-        const cs = picked.slice(
-          Math.floor((st * picked.length) / strips),
-          Math.floor(((st + 1) * picked.length) / strips),
-        )
-        if (!cs.length) continue
-        ps.sort((a, b) => sy[a] - sy[b])
-        cs.sort((a, b) => uy[a] - uy[b])
-        ps.forEach((i, k) => {
-          // More hero points than spots double up on a spot
-          const c = cs[Math.min(cs.length - 1, Math.floor((k * cs.length) / ps.length))]
-          target[i] = c
-          owned[c] = 1
-          delay[i] = Math.min((1 - FLIGHT) * 0.97, 0.12 + s.order[c] * 0.36 + r() * 0.1)
-          bend[i] = (r() - 0.5) * 0.4
-          alpha0[i] = (0.45 + 0.55 * src.depth[i]) * (narrow ? 0.55 : 1)
-          hot[i] = src.locked[i]
-          heroKey[i] = r()
-          heroField[i * 2] = r()
-          heroField[i * 2 + 1] = r()
-        })
-      }
-    }
-    share = Math.min(1, (width * height) / FIELD_AREA_PER_POINT / (s.n + h))
+  function seedBackground(): void {
+    const count = Math.round((width * height) / FIELD_AREA_PER_POINT)
+    bgX = Float32Array.from({ length: count }, () => Math.random())
+    bgY = Float32Array.from({ length: count }, () => Math.random())
   }
 
   function resize(): void {
@@ -204,251 +131,338 @@ export function startField(canvas: HTMLCanvasElement, reduced: boolean): Field {
     canvas.width = Math.round(width * dpr)
     canvas.height = Math.round(height * dpr)
     box = sceneRect(width, height)
-    assign()
+    seedBackground()
   }
 
-  function draw(): void {
-    pending = 0
-    if (!ctx || !scene) return
-    const g: CanvasRenderingContext2D = ctx
-    const s = scene
-    g.setTransform(dpr, 0, 0, dpr, 0, 0)
-    g.clearRect(0, 0, width, height)
-    if (resolve <= 0 && thin <= 0) return
-    if (!reduced && !source) return
+  function begin(name: SceneName, entry: 'warp' | 'dissolve', t: number): void {
+    const scene = getScene(name)
+    const n = scene.n
+    const inc: Incoming = {
+      scene,
+      entry,
+      start: t,
+      sceneT0: t,
+      ux: new Float32Array(n),
+      uy: new Float32Array(n),
+      ub: new Float32Array(n),
+      delay: new Float32Array(n),
+      dirX: new Float32Array(n),
+      dirY: new Float32Array(n),
+      far: new Float32Array(n),
+    }
+    scene.place(0, inc.ux, inc.uy, inc.ub)
+    const cx = width / 2
+    const cy = height / 2
+    const diag = Math.hypot(width, height)
+    for (let i = 0; i < n; i++) {
+      inc.delay[i] = entry === 'warp' ? Math.random() * 0.28 : scene.order[i] * 0.35 + Math.random() * 0.15
+      if (entry === 'warp') {
+        // Arrive along the line from the vanishing point to the spot
+        const dx = px(inc.ux[i]) - cx + (Math.random() - 0.5) * 6
+        const dy = py(inc.uy[i]) - cy + (Math.random() - 0.5) * 6
+        const d = Math.hypot(dx, dy) || 1
+        inc.dirX[i] = dx / d
+        inc.dirY[i] = dy / d
+        inc.far[i] = diag * (0.6 + Math.random() * 0.35)
+      } else {
+        const a = Math.random() * Math.PI * 2
+        inc.dirX[i] = Math.cos(a)
+        inc.dirY[i] = Math.sin(a)
+        inc.far[i] = 14 + Math.random() * 26
+      }
+    }
+    incoming = inc
+    formedAt = t + (entry === 'warp' ? WARP_IN_S + 0.3 : DISSOLVE_IN_S + 0.5)
+    for (const cb of listeners) cb(name)
+  }
 
-    lift = anchor ? Math.min(0, anchor.getBoundingClientRect().top) : 0
-    if (s.animated && !reduced) s.place(time, ux, uy, ub)
+  /* Freeze the scene on screen into an outgoing layer */
+  function release(style: 'dissolve' | 'warp', t: number): void {
+    if (!incoming) return
+    const inc = incoming
+    const s = inc.scene
+    s.place(t - inc.sceneT0, inc.ux, inc.uy, inc.ub)
+    const n = s.n
+    const out: Outgoing = {
+      style,
+      start: t,
+      x: new Float32Array(n),
+      y: new Float32Array(n),
+      a: new Float32Array(n),
+      accent: new Uint8Array(n),
+      dirX: new Float32Array(n),
+      dirY: new Float32Array(n),
+      switched: true,
+    }
+    for (let i = 0; i < n; i++) {
+      const acc = s.kind[i] === ACCENT
+      out.x[i] = px(inc.ux[i])
+      out.y[i] = py(inc.uy[i])
+      out.a[i] = (acc ? 0.95 : s.contextAlpha) * (0.35 + 0.65 * inc.ub[i])
+      out.accent[i] = acc ? 1 : 0
+      const a = Math.random() * Math.PI * 2
+      out.dirX[i] = Math.cos(a)
+      out.dirY[i] = Math.sin(a)
+    }
+    outgoing.push(out)
+    incoming = null
+  }
 
-    const handoff = reduced ? 1 : clamp01(resolve / HANDOFF)
-    const scroll = reduced ? 0 : window.scrollY * PARALLAX
+  function drawIncoming(g: CanvasRenderingContext2D, t: number): boolean {
+    if (!incoming) return false
+    const inc = incoming
+    const s = inc.scene
+    const local = t - inc.sceneT0
+    if (s.animated) s.place(local, inc.ux, inc.uy, inc.ub)
     const dot = s.framed ? Math.max(1.4, Math.min(2.2, (box.size / 56) * 0.22)) : 1.8
-    const thinOf = (key: number): number => clamp01(thin * 1.4 - key * 0.4)
-    const p = [0, 0]
+    const span = inc.entry === 'warp' ? WARP_IN_S - 0.28 : DISSOLVE_IN_S - 0.5
+    let moving = s.animated
 
-    // A survivor's move from (x, y) into the background field, which
-    // slides with scroll. Writes the position to p; returns the alpha.
-    const toField = (x: number, y: number, a: number, fu: number, fv: number, t: number): number => {
-      const fx = fu * width
-      const fy = (((fv * height - scroll) % height) + height) % height
-      const e = easeOut(t)
-      p[0] = x + (fx - x) * e
-      p[1] = y + (fy - y) * e
-      return a + (FIELD_ALPHA - a) * t
-    }
-
-    // Position along hero point i's curve to its spot, which may be moving
-    const along = (i: number, e: number): void => {
-      const c = target[i]
-      const ex = px(ux[c])
-      const ey = py(uy[c])
-      const cx = (sx[i] + ex) / 2 - (ey - sy[i]) * bend[i]
-      const cy = (sy[i] + ey) / 2 + (ex - sx[i]) * bend[i]
-      const k = 1 - e
-      p[0] = k * k * sx[i] + 2 * e * k * cx + e * e * ex
-      p[1] = k * k * sy[i] + 2 * e * k * cy + e * e * ey
-    }
-
-    const scan = reduced ? 1 : clamp01((resolve - SCAN_START) / (SCAN_END - SCAN_START))
-
-    // Image-like scenes sit in a hairline square that draws with the scan
+    // Frame for image-like scenes, drawing in with the scene
     if (s.framed) {
-      const a = scan * (1 - clamp01(thin * 2))
-      if (a > 0.02) {
-        g.globalAlpha = a
-        g.strokeStyle = hairline
-        g.lineWidth = 1
-        g.strokeRect(
-          Math.round(box.x) - 0.5,
-          Math.round(box.y + lift) - 0.5,
-          Math.round(box.size) + 1,
-          Math.round(box.size) + 1,
-        )
-      }
-    }
-
-    // Scene points not carried by a hero point: context in gray, and any
-    // spare structure in accent, each fading in by settle order
-    for (let i = 0; i < s.n; i++) {
-      if (owned[i]) continue
-      const isAccent = s.kind[i] === ACCENT
-      let appear: number
-      if (reduced) appear = 1
-      else if (isAccent) appear = easeOut(clamp01((resolve - (0.12 + s.order[i] * 0.36 + FLIGHT * 0.8)) / 0.12))
-      else appear = easeOut(clamp01((scan - s.order[i] * 0.85) / 0.15))
-      const depth = 0.35 + 0.65 * ub[i]
-      let a = appear * depth * (isAccent ? 0.95 : s.contextAlpha)
-      let x = px(ux[i])
-      let y = py(uy[i])
-      let acc = isAccent
-      if (thin > 0) {
-        const t = thinOf(sceneKey[i])
-        if (sceneKey[i] < share) {
-          a = toField(x, y, a, sceneField[i * 2], sceneField[i * 2 + 1], t)
-          x = p[0]
-          y = p[1]
-          if (t > 0.5) acc = false
-        } else {
-          a *= 1 - t
-        }
-      }
-      if (a < 0.02) continue
+      const a = easeOut(clamp01((t - inc.start) / span))
       g.globalAlpha = a
-      g.fillStyle = acc ? accent : gray
-      g.fillRect(x - dot / 2, y - dot / 2, dot, dot)
+      g.strokeStyle = hairline
+      g.lineWidth = 1
+      g.strokeRect(Math.round(box.x) - 0.5, Math.round(box.y) - 0.5, Math.round(box.size) + 1, Math.round(box.size) + 1)
     }
 
-    // Trails behind hero points in flight, one batched stroke
-    if (!reduced && thin < 1 && h > 0) {
+    // Streaks for points still arriving from hyperspace
+    if (inc.entry === 'warp') {
       g.strokeStyle = gray
       g.lineWidth = 1
-      g.globalAlpha = 0.16 * (1 - thin)
+      g.globalAlpha = 0.35
       g.beginPath()
-      for (let i = 0; i < h; i++) {
-        const u = clamp01((resolve - delay[i]) / FLIGHT)
-        if (u <= 0 || u >= 0.999) continue
-        along(i, easeOutBack(Math.max(0, u - TRAIL)))
-        g.moveTo(p[0], p[1])
-        along(i, easeOutBack(u))
-        g.lineTo(p[0], p[1])
+      for (let i = 0; i < s.n; i++) {
+        const u = clamp01((t - inc.start - inc.delay[i]) / (WARP_IN_S - 0.28))
+        if (u <= 0 || u >= 1) continue
+        const tx = px(inc.ux[i])
+        const ty = py(inc.uy[i])
+        const e0 = easeOut(Math.max(0, u - 0.12))
+        const e1 = easeOut(u)
+        g.moveTo(tx + inc.dirX[i] * inc.far[i] * (1 - e0), ty + inc.dirY[i] * inc.far[i] * (1 - e0))
+        g.lineTo(tx + inc.dirX[i] * inc.far[i] * (1 - e1), ty + inc.dirY[i] * inc.far[i] * (1 - e1))
       }
       g.stroke()
     }
 
-    // Hero points: as the hero drew them, gray in flight, accent once settled
-    for (let i = 0; i < h; i++) {
-      const u = clamp01((resolve - delay[i]) / FLIGHT)
-      let x: number
-      let y: number
-      let a: number
-      let acc: boolean
-      let size = dot
-      if (u <= 0) {
-        x = sx[i]
-        y = sy[i]
-        a = alpha0[i] * handoff
-        acc = hot[i] === 1
-        size = 1.6
-      } else if (u < 0.999) {
-        along(i, easeOutBack(u))
-        x = p[0]
-        y = p[1]
-        a = 0.75
-        acc = false
-        size = 1.6
-      } else {
-        x = px(ux[target[i]])
-        y = py(uy[target[i]])
-        a = 0.95 * (0.35 + 0.65 * ub[target[i]])
-        acc = true
+    for (let pass = 0; pass < 2; pass++) {
+      g.fillStyle = pass === 0 ? gray : accent
+      for (let i = 0; i < s.n; i++) {
+        const acc = s.kind[i] === ACCENT
+        if (acc !== (pass === 1)) continue
+        const u = clamp01((t - inc.start - inc.delay[i]) / span)
+        if (u <= 0) {
+          moving = true
+          continue
+        }
+        if (u < 1) moving = true
+        const e = easeOut(u)
+        const off = inc.far[i] * (1 - e)
+        const x = px(inc.ux[i]) + inc.dirX[i] * off
+        const y = py(inc.uy[i]) + inc.dirY[i] * off
+        const a = (acc ? 0.95 : s.contextAlpha) * (0.35 + 0.65 * inc.ub[i]) * e
+        if (a < 0.02) continue
+        g.globalAlpha = a
+        g.fillRect(x - dot / 2, y - dot / 2, dot, dot)
       }
-      if (thin > 0) {
-        const t = thinOf(heroKey[i])
-        if (heroKey[i] < share) {
-          a = toField(x, y, a, heroField[i * 2], heroField[i * 2 + 1], t)
-          x = p[0]
-          y = p[1]
-          if (t > 0.5) acc = false
-          size += (1.5 - size) * t
-        } else {
-          a *= 1 - t
+    }
+    return moving
+  }
+
+  function drawOutgoing(g: CanvasRenderingContext2D, t: number): void {
+    const cx = width / 2
+    const cy = height / 2
+    const diag = Math.hypot(width, height)
+    outgoing = outgoing.filter((o) => {
+      const dur = o.style === 'warp' ? WARP_OUT_S : DISSOLVE_OUT_S
+      const q = clamp01((t - o.start) / dur)
+      if (o.style === 'warp') {
+        if (!o.switched && q >= WARP_SWITCH) {
+          o.switched = true
+          o.onSwitch?.()
+        }
+        // Rush outward from the vanishing point, faster and faster
+        const at = (k: number, i: number): [number, number] => {
+          const dx = o.x[i] - cx
+          const dy = o.y[i] - cy
+          const r = Math.hypot(dx, dy) || 1
+          const grow = r * (1 + 9 * k * k * k) + diag * k * k * k * k
+          return [cx + (dx / r) * grow, cy + (dy / r) * grow]
+        }
+        const fade = 1 - clamp01((q - 0.82) / 0.18)
+        for (let pass = 0; pass < 2; pass++) {
+          g.strokeStyle = pass === 0 ? gray : accent
+          g.lineWidth = pass === 0 ? 1 : 1.4
+          g.globalAlpha = Math.min(1, 0.45 + q) * fade * (pass === 0 ? 0.55 : 0.9)
+          g.beginPath()
+          for (let i = 0; i < o.x.length; i++) {
+            if ((o.accent[i] === 1) !== (pass === 1)) continue
+            const [x0, y0] = at(Math.max(0, q - 0.07 - q * 0.08), i)
+            const [x1, y1] = at(q, i)
+            g.moveTo(x0, y0)
+            g.lineTo(x1 + 0.01, y1)
+          }
+          g.stroke()
+        }
+      } else {
+        // Drift apart and fade
+        const e = easeOut(q)
+        for (let pass = 0; pass < 2; pass++) {
+          g.fillStyle = pass === 0 ? gray : accent
+          for (let i = 0; i < o.x.length; i++) {
+            if ((o.accent[i] === 1) !== (pass === 1)) continue
+            const a = o.a[i] * (1 - e)
+            if (a < 0.02) continue
+            g.globalAlpha = a
+            g.fillRect(o.x[i] + o.dirX[i] * 22 * e - 0.9, o.y[i] + o.dirY[i] * 22 * e - 0.9, 1.8, 1.8)
+          }
         }
       }
-      if (a < 0.02) continue
-      g.globalAlpha = a
-      g.fillStyle = acc ? accent : gray
-      g.fillRect(x - size / 2, y - size / 2, size, size)
-    }
+      return q < 1
+    })
+  }
 
+  function drawBackground(g: CanvasRenderingContext2D): void {
+    if (bgAlpha < 0.01) return
+    const scroll = window.scrollY * PARALLAX
+    g.fillStyle = gray
+    g.globalAlpha = FIELD_ALPHA * bgAlpha
+    for (let i = 0; i < bgX.length; i++) {
+      const y = (((bgY[i] * height - scroll) % height) + height) % height
+      g.fillRect(bgX[i] * width - 0.75, y - 0.75, 1.5, 1.5)
+    }
+  }
+
+  function frame(): void {
+    raf = 0
+    if (!ctx) return
+    const g = ctx
+    const t = now()
+    const dt = Math.min(0.05, t - lastNow)
+    lastNow = t
+    g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    g.clearRect(0, 0, width, height)
+
+    // Background field fades toward its target
+    if (bgAlpha !== bgTarget) {
+      const step = dt / BG_FADE_S
+      bgAlpha = bgTarget > bgAlpha ? Math.min(bgTarget, bgAlpha + step) : Math.max(bgTarget, bgAlpha - step)
+    }
+    drawBackground(g)
+    drawOutgoing(g, t)
+    const moving = drawIncoming(g, t)
     g.globalAlpha = 1
-  }
 
-  function request(): void {
-    if (!pending && !looping) pending = requestAnimationFrame(draw)
-  }
-
-  // Moving scenes run a loop only while they are forming or formed on screen
-  function frame(now: number): void {
-    if (!looping) return
-    time += Math.min(now - last, 50) / 1000
-    last = now
-    draw()
-    raf = requestAnimationFrame(frame)
-  }
-
-  function sync(): void {
-    const should = !reduced && !document.hidden && !!scene?.animated && !!source && resolve > 0 && thin < 1
-    if (should && !looping) {
-      cancelAnimationFrame(pending)
-      pending = 0
-      looping = true
-      last = performance.now()
-      raf = requestAnimationFrame(frame)
-    } else if (!should && looping) {
-      looping = false
-      cancelAnimationFrame(raf)
-      request()
-    } else {
-      request()
+    // The carousel turns over once the current scene has had its time
+    if (mode === 'carousel' && incoming && t - formedAt >= HOLD_S) {
+      release('dissolve', t)
+      begin(pickScene(), 'dissolve', t)
     }
+
+    const busy = outgoing.length > 0 || moving || bgAlpha !== bgTarget || mode === 'carousel'
+    if (busy && !document.hidden) raf = requestAnimationFrame(frame)
+  }
+
+  function kick(): void {
+    if (raf) return
+    lastNow = now()
+    raf = requestAnimationFrame(frame)
   }
 
   const ro = new ResizeObserver(() => {
     resize()
-    request()
+    // Scenes are laid out in screen space, so re-place the one on screen
+    if (incoming) incoming.scene.place(now() - incoming.sceneT0, incoming.ux, incoming.uy, incoming.ub)
+    kick()
   })
   ro.observe(canvas)
 
-  // The scene follows its anchor, and the field slides, with scroll
+  // The background field slides with scroll
   const onScroll = (): void => {
-    if ((resolve > 0 || thin > 0) && !reduced) request()
+    if (mode === 'background') kick()
   }
   window.addEventListener('scroll', onScroll, { passive: true })
-  const onVisibility = (): void => sync()
+
+  // A hidden tab pauses the loop; coming back picks the scene up fresh
+  const onVisibility = (): void => {
+    if (!document.hidden) {
+      formedAt = Math.max(formedAt, now() - HOLD_S + 1.5)
+      kick()
+    }
+  }
   document.addEventListener('visibilitychange', onVisibility)
 
-  // Reduced motion: the final, sparse field from the start
-  if (reduced) {
-    scene = getScene('flood')
-    resolve = 1
-    thin = 1
-  }
-
   resize()
-  request()
 
   return {
-    begin(snap, name) {
-      if (reduced) return
-      source = snap
-      scene = getScene(name)
-      time = 0
-      assign()
-      sync()
+    warp(snap, onSwitch) {
+      const t = now()
+      mode = 'warp'
+      bgTarget = 0
+      // The hero's points plus a scatter of stars to fill hyperspace
+      const hn = snap ? snap.x.length : 0
+      const n = hn + WARP_STARS
+      const out: Outgoing = {
+        style: 'warp',
+        start: t,
+        x: new Float32Array(n),
+        y: new Float32Array(n),
+        a: new Float32Array(n),
+        accent: new Uint8Array(n),
+        dirX: new Float32Array(n),
+        dirY: new Float32Array(n),
+        switched: false,
+        onSwitch: () => {
+          onSwitch()
+          mode = 'carousel'
+          begin(pickScene(), 'warp', now())
+        },
+      }
+      for (let i = 0; i < n; i++) {
+        if (snap && i < hn) {
+          out.x[i] = snap.x[i]
+          out.y[i] = snap.y[i]
+          out.accent[i] = snap.locked[i]
+        } else {
+          out.x[i] = Math.random() * width
+          out.y[i] = Math.random() * height
+        }
+      }
+      if (incoming) release('dissolve', t)
+      outgoing.push(out)
+      kick()
     },
-    end() {
-      if (reduced) return
-      source = null
-      sync()
+    carousel() {
+      const t = now()
+      bgTarget = 0
+      if (mode === 'carousel' && incoming) return
+      mode = 'carousel'
+      if (incoming) release('dissolve', t)
+      begin(pickScene(), 'dissolve', t)
+      kick()
     },
-    setAnchor(el) {
-      anchor = el
-      request()
+    background() {
+      const t = now()
+      if (incoming) release('dissolve', t)
+      mode = 'background'
+      bgTarget = 1
+      kick()
     },
-    setResolve(v) {
-      if (reduced) return
-      resolve = clamp01(v)
-      sync()
+    idle() {
+      const t = now()
+      if (incoming) release('dissolve', t)
+      mode = 'idle'
+      bgTarget = 0
+      kick()
     },
-    setThin(v) {
-      if (reduced) return
-      thin = clamp01(v)
-      sync()
+    onScene(cb) {
+      listeners.add(cb)
+      if (incoming) cb(incoming.scene.name)
+      return () => listeners.delete(cb)
     },
     destroy() {
-      looping = false
       cancelAnimationFrame(raf)
-      cancelAnimationFrame(pending)
       ro.disconnect()
       window.removeEventListener('scroll', onScroll)
       document.removeEventListener('visibilitychange', onVisibility)

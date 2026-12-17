@@ -21,10 +21,17 @@ html.lenis body {
   scroll-behavior: auto !important;
 }
 
-/* While Lenis is stopped (holding on the hero scene), native scrolling
-   such as touch momentum stops too */
+/* While Lenis is stopped (on the home stage), native scrolling such as
+   touch momentum stops too */
 .lenis.lenis-stopped {
   overflow: clip;
+}
+
+/* The home stage is one fixed screen: nothing behind it scrolls */
+html.is-home,
+html.is-home body {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {
@@ -129,12 +136,6 @@ svg {
   pointer-events: none;
 }
 
-/* Content sits above the fixed point field */
-.page {
-  position: relative;
-  z-index: 1;
-}
-
 /* A section: hairline on top, generous space, heading block then body */
 .section {
   padding-block: var(--space-10);
@@ -211,11 +212,3 @@ svg {
   will-change: transform, opacity;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}

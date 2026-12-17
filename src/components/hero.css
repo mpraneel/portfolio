@@ -1,11 +1,13 @@
 .hero {
-  position: relative;
-  height: 100svh;
-  min-height: 560px;
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   overflow: hidden;
   user-select: none;
+  transition:
+    opacity 0.45s var(--ease),
+    visibility 0s linear 0s;
 }
 
 .hero__canvas {
@@ -14,7 +16,7 @@
   width: 100%;
   height: 100%;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: none;
 }
 
 .hero__canvas.is-grabbing {
@@ -25,15 +27,14 @@
 .hero__inner {
   position: relative;
   pointer-events: none;
+  transition:
+    opacity 0.35s var(--ease),
+    transform 0.6s var(--ease);
 }
 
 .hero__copy {
   max-width: 42rem;
   user-select: text;
-}
-
-.hero__copy a {
-  pointer-events: auto;
 }
 
 .hero__name {
@@ -54,79 +55,94 @@
   color: var(--text-2);
 }
 
-.hero__links {
-  display: flex;
-  gap: var(--space-6);
-  margin-top: var(--space-7);
-  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
-}
-
 .hero__stack {
   margin-top: var(--space-8);
 }
 
-.hero__foot {
+/* Enter: a small square button at the bottom center, with its arrow
+   nudging downward every few seconds so it reads as the way in */
+.hero__enter {
   position: absolute;
-  inset: auto 0 var(--space-5);
-  pointer-events: none;
-}
-
-/* Caption under the scene the field draws, centered beneath it. The
-   vertical placement mirrors sceneRect() in src/scene/field.ts. */
-.hero__tile-caption {
-  --tile: min(62vw, 66vh);
-  position: absolute;
-  left: var(--grid-margin);
-  right: var(--grid-margin);
-  top: calc(46% + var(--tile) / 2 + var(--space-4));
-  text-align: center;
-  text-wrap: balance;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.hero__legend {
+  left: 50%;
+  bottom: var(--space-7);
+  transform: translateX(-50%);
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  column-gap: var(--space-4);
-  margin-top: var(--space-1);
+  gap: var(--space-3);
+  color: var(--accent);
+  text-decoration: none;
+  transition: opacity 0.3s var(--ease);
 }
 
-.hero__legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+.hero__enter:hover {
+  text-decoration: none;
 }
 
-/* Legend keys: the same marks the scene is drawn with */
-.hero__key {
-  width: 6px;
-  height: 6px;
+.hero__enter-label {
+  color: var(--text-2);
+  transition: color var(--dur-short) var(--ease);
 }
 
-.hero__key--accent {
+.hero__enter-button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  transition:
+    background-color var(--dur-short) var(--ease),
+    color var(--dur-short) var(--ease);
+}
+
+.hero__enter-button svg {
+  animation: hero-nudge 2.4s var(--ease) infinite;
+}
+
+.hero__enter:hover .hero__enter-label {
+  color: var(--text);
+}
+
+.hero__enter:hover .hero__enter-button {
   background: var(--accent);
+  color: var(--accent-ink);
 }
 
-.hero__key--gray {
-  background: var(--text-2);
-  opacity: 0.5;
-}
-
-/* Kept whole where there is room; free to wrap on a phone */
-@media (min-width: 640px) {
-  .hero__legend-note {
-    white-space: nowrap;
+@keyframes hero-nudge {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(4px);
   }
 }
 
-@media (max-width: 639px) {
-  .hero__tile-caption {
-    --tile: min(100vw - 40px, 56vh);
-    top: calc(44% + var(--tile) / 2 + var(--space-4));
-  }
+/* Leaving: the scene hands its points to the warp at once, the copy and
+   the button go next, then the whole view */
+.is-leaving .hero__canvas {
+  opacity: 0;
+  transition: opacity 0.12s linear;
+}
+
+.is-leaving .hero__inner {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+
+.is-leaving .hero__enter {
+  opacity: 0;
+}
+
+.is-hidden .hero {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.45s var(--ease),
+    visibility 0s linear 0.45s;
 }
 
 @media (max-width: 880px) {
@@ -139,11 +155,11 @@
     padding-top: calc(var(--nav-h) + var(--space-7));
   }
 
-  .hero__links {
+  .hero__stack {
     margin-top: var(--space-6);
   }
 
-  .hero__stack {
-    margin-top: var(--space-6);
+  .hero__enter {
+    bottom: var(--space-6);
   }
 }

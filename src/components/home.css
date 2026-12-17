@@ -1,0 +1,12 @@
+/* The home stage fills the viewport and never scrolls; the field
+   canvas behind it draws the carousel scenes */
+.home {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.home__hero {
+  position: absolute;
+  inset: 0;
+}

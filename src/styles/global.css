@@ -217,8 +217,8 @@ main:focus { outline: none; }
   transform: translateY(-180%);
 }
 .skip-link:focus { transform: translateY(0); }
-.print-action, .js-action { color: var(--link); }
-.print-action:hover, .js-action:hover { text-decoration: underline; text-underline-offset: 4px; }
+.print-action, .js-action, .resume-link { color: var(--link); }
+.print-action:hover, .js-action:hover, .resume-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 summary {
   cursor: pointer;
   color: var(--text-2);

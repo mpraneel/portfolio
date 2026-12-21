@@ -32,7 +32,7 @@ export default function Hero() {
           <p className="hero__tagline">Building software across systems and intelligence.</p>
           <p className="hero__links">
             <a href="#projects">View projects</a>
-            <button className="print-action" onClick={() => window.print()}>Résumé</button>
+            <a className="resume-link" href="/Praneel_Magapu_Resume.pdf" target="_blank" rel="noreferrer">Résumé</a>
           </p>
           <p className="hero__stack mono">C++ / Python / Java / AI &amp; ML</p>
         </div>

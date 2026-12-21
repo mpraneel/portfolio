@@ -50,9 +50,9 @@ export default function Contact() {
             >
               LinkedIn <Arrow />
             </a>
-            <button className="text-link print-action" onClick={() => window.print()}>
-              Print résumé <span aria-hidden="true">↗</span>
-            </button>
+            <a className="text-link resume-link" href="/Praneel_Magapu_Resume.pdf" target="_blank" rel="noreferrer">
+              Résumé (PDF) <Arrow />
+            </a>
           </div>
           <p className="copy-status" role="status">
             {copied}

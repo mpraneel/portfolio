@@ -131,14 +131,15 @@ export default function Nav() {
           >
             <LinkedInIcon size={18} />
           </a>
-          <button
-            className="nav__icon print-action"
-            onClick={() => { setOpen(false); window.print() }}
-            aria-label="Print résumé"
-            title="Print résumé"
+          <a
+            className="nav__icon"
+            href="/Praneel_Magapu_Resume.pdf" target="_blank" rel="noreferrer"
+            onClick={() => setOpen(false)}
+            aria-label="Résumé (PDF)"
+            title="Résumé"
           >
             <ResumeIcon size={18} />
-          </button>
+          </a>
           <button
             ref={toggleRef}
             className="nav__burger"

@@ -15,9 +15,11 @@ async function walk(directory) {
   ).flat()
 }
 const files = await walk('dist')
-assert(
-  !files.some((file) => /\.pdf$/i.test(file)),
-  'No source CV or legacy resume may be published.',
+// The current résumé is the only PDF allowed in the deploy.
+assert.deepEqual(
+  files.filter((file) => /\.pdf$/i.test(file)),
+  ['dist/Praneel_Magapu_Resume.pdf'],
+  'Only the current résumé PDF may be published; no source CV or legacy resume.',
 )
 const html = await readFile('dist/index.html', 'utf8')
 assert(html.includes('Praneel Magapu'))

@@ -1,15 +1,13 @@
 /*
   ICP registration simulation for the hero animation.
 
-  Two copies of the Stanford bunny mesh. The reference stays put.
+  Two copies of an icosahedron point cloud. The reference stays put.
   The source spawns with a random rigid offset and converges in
   discrete settling steps, each cutting the residual roughly in half,
   which matches the shape of a real ICP error curve. Points lock once
   they come within tolerance of their counterpart and stay lit, and
   per-point residuals drive a live deviation heatmap in the renderer.
 */
-
-import { BUNNY_POSITIONS, BUNNY_EDGES } from './bunny'
 
 export interface Vec3 {
   x: number
@@ -21,6 +19,7 @@ export interface Vec3 {
    visualization where each step shrinks the same offset toward zero. */
 export type Offset = [number, number, number, number, number, number]
 
+const POINT_COUNT = 800
 const LINE_COUNT = 34
 export const LOCK_TOL = 0.06
 
@@ -40,22 +39,97 @@ function randSigned(lo: number, hi: number): number {
   return rand(lo, hi) * (Math.random() < 0.5 ? -1 : 1)
 }
 
-interface MeshGeometry {
+export interface IcosaGeometry {
+  /* Sampled cloud: face fill plus a sprinkling along edges */
   points: Vec3[]
+  /* The 12 vertices and 30 edges, drawn as a wireframe overlay */
   wireVerts: Vec3[]
   wireEdges: [number, number][]
 }
 
-export function makeBunny(): MeshGeometry {
-  const points: Vec3[] = []
-  for (let i = 0; i < BUNNY_POSITIONS.length; i += 3) {
-    points.push({ x: BUNNY_POSITIONS[i], y: BUNNY_POSITIONS[i + 1], z: BUNNY_POSITIONS[i + 2] })
+/*
+  Sample an icosahedron as a point cloud with a wireframe: points
+  fill the twenty triangular faces uniformly with some scattered
+  along edges, while the vertex and edge lists let the renderer
+  stroke the frame so the solid reads sharply. Faces and edges are
+  derived from vertex adjacency rather than hardcoded index tables.
+*/
+export function makeIcosahedron(): IcosaGeometry {
+  const phi = (1 + Math.sqrt(5)) / 2
+  const RADIUS = 1.15
+  const norm = RADIUS / Math.sqrt(1 + phi * phi)
+
+  // 12 vertices from three orthogonal golden rectangles
+  const verts: Vec3[] = []
+  for (const a of [-1, 1]) {
+    for (const b of [-phi, phi]) {
+      verts.push({ x: 0, y: a * norm, z: b * norm })
+      verts.push({ x: a * norm, y: b * norm, z: 0 })
+      verts.push({ x: b * norm, y: 0, z: a * norm })
+    }
   }
-  const wireEdges: [number, number][] = []
-  for (let i = 0; i < BUNNY_EDGES.length; i += 2) {
-    wireEdges.push([BUNNY_EDGES[i], BUNNY_EDGES[i + 1]])
+
+  const d2 = (p: Vec3, q: Vec3): number => {
+    const dx = p.x - q.x
+    const dy = p.y - q.y
+    const dz = p.z - q.z
+    return dx * dx + dy * dy + dz * dz
   }
-  return { points, wireVerts: points, wireEdges }
+
+  // Neighbors sit one edge length apart, the shortest pair distance
+  let minD = Infinity
+  for (let i = 0; i < 12; i++) {
+    for (let j = i + 1; j < 12; j++) minD = Math.min(minD, d2(verts[i], verts[j]))
+  }
+  const isEdge = (i: number, j: number): boolean => d2(verts[i], verts[j]) < minD * 1.01
+
+  const edgeIdx: [number, number][] = []
+  const faces: [Vec3, Vec3, Vec3][] = []
+  for (let i = 0; i < 12; i++) {
+    for (let j = i + 1; j < 12; j++) {
+      if (!isEdge(i, j)) continue
+      edgeIdx.push([i, j])
+      for (let k = j + 1; k < 12; k++) {
+        if (isEdge(i, k) && isEdge(j, k)) faces.push([verts[i], verts[j], verts[k]])
+      }
+    }
+  }
+
+  const pts: Vec3[] = []
+
+  // A light sprinkling of points along the edges; the stroked
+  // wireframe carries most of the definition
+  const edgeN = Math.floor(POINT_COUNT * 0.18)
+  for (let i = 0; i < edgeN; i++) {
+    const [ia, ib] = edgeIdx[i % edgeIdx.length]
+    const a = verts[ia]
+    const b = verts[ib]
+    const t = Math.random()
+    pts.push({
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+      z: a.z + (b.z - a.z) * t,
+    })
+  }
+
+  // Face points fill the surface: uniform barycentric samples, and
+  // every face has equal area so no weighting is needed
+  while (pts.length < POINT_COUNT) {
+    const [a, b, c] = faces[Math.floor(Math.random() * faces.length)]
+    let r1 = Math.random()
+    let r2 = Math.random()
+    if (r1 + r2 > 1) {
+      r1 = 1 - r1
+      r2 = 1 - r2
+    }
+    pts.push({
+      x: a.x + (b.x - a.x) * r1 + (c.x - a.x) * r2,
+      y: a.y + (b.y - a.y) * r1 + (c.y - a.y) * r2,
+      z: a.z + (b.z - a.z) * r1 + (c.z - a.z) * r2,
+    })
+  }
+
+  return { points: pts, wireVerts: verts, wireEdges: edgeIdx }
 }
 
 function applyOffset(p: Vec3, o: Offset, out: Vec3): void {
@@ -124,7 +198,7 @@ export class IcpSim {
   private step = 0
 
   constructor() {
-    const geo = makeBunny()
+    const geo = makeIcosahedron()
     this.reference = geo.points
     this.wireRef = geo.wireVerts
     this.wireSrc = geo.wireVerts.map((p) => ({ ...p }))

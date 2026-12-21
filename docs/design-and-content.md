@@ -37,8 +37,6 @@ The Projects and Experience component layouts and figure implementations are imp
 
 The intentional page order is unchanged: hero, 01 / About, 02 / Projects, 03 / Experience, and 04 / Contact. All four use the same SectionHeading component, with the label above a left-aligned heading. About is titled About me, Projects is titled Selected projects, and Experience is titled Industry & research. Contact retains its approved headline. Project illustration numbers are explicitly prefixed with Project to distinguish them from section numbers.
 
-## Stanford bunny hero
+## Hero registration study
 
-At the user’s request, the abstract icosahedron has been replaced with the actual Stanford bunny reconstructed mesh used by `mesh-alignment-engine/scripts/verify_icp_bunny.py` via Open3D’s BunnyMesh dataset. `scripts/generate-bunny.py` clusters its 35,947 vertices into 1,594 display vertices and preserves mesh connectivity. The original offset/convergence illustration, residual gradient, pause control, reduced-motion support, and native scrolling remain. The disclosure explains that this is an illustration of the project workflow and links to the implementation and Stanford source. It opens on mouse hover, keyboard focus, or tap, and Escape dismisses it.
-
-Model source and credit: Stanford University Computer Graphics Laboratory, https://graphics.stanford.edu/data/3Dscanrep/. The source archive’s acknowledgement and redistribution terms apply; no scan is claimed as original work. The compact display data can be regenerated from Open3D’s cached BunnyMesh.ply or Stanford’s reconstructed bunny PLY using the generator script.
+The hero keeps the icosahedron point-cloud ICP illustration: a source copy starts at a random rigid offset and converges onto the fixed reference in discrete steps, with a residual gradient and a locked highlight. A Stanford bunny mesh and a raymarched fractal were both tried and rejected, because the ICP registration story is the point of the hero. An information disclosure explains the schematic and links to Mesh Alignment Engine. It opens on mouse hover, keyboard focus, or tap, and Escape dismisses it.

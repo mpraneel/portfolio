@@ -25,25 +25,23 @@ export default function HeroStudy() {
       }}
     >
       <summary className="mono">
-        Stanford bunny · ICP registration <span aria-hidden="true">ⓘ</span>
+        ICP point cloud registration · schematic <span aria-hidden="true">ⓘ</span>
       </summary>
       <div className="hero__study-panel">
-        <strong>Aligning two 3D surface meshes</strong>
+        <strong>Aligning two 3D point clouds</strong>
         <p>
-          Two copies of the Stanford bunny converge into a shared frame.
-          The gradient shows each point’s remaining alignment error;
-          bright violet marks aligned points.
+          Two copies of an icosahedron point cloud start from a random rigid
+          offset and converge into a shared frame, each step roughly halving
+          the error, like a real ICP run. The gradient shows each point’s
+          remaining alignment error; bright violet marks aligned points.
         </p>
         <p>
-          This illustrates the ICP workflow in my Mesh Alignment Engine,
-          which is tested on the Stanford bunny.
+          This is a schematic of the ICP workflow in my Mesh Alignment Engine.
+          Drag to rotate.
         </p>
         <a href="https://github.com/mpraneel/mesh-alignment-engine" target="_blank" rel="noreferrer">
           View Mesh Alignment Engine <span aria-hidden="true">↗</span>
         </a>
-        <p className="hero__study-credit">
-          Mesh: <a href="https://graphics.stanford.edu/data/3Dscanrep/" target="_blank" rel="noreferrer">Stanford Computer Graphics Laboratory</a>
-        </p>
       </div>
     </details>
   )

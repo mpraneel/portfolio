@@ -5,8 +5,8 @@ import { IcpSim, LOCK_TOL, type Vec3 } from './icp'
 
 const MAX_DPR = 2
 const FOCAL = 3.6
-const START_PITCH = -0.12
-const START_YAW = -0.35
+const START_PITCH = -0.35
+const START_YAW = 0.6
 const RAMP_STEPS = 12
 const HEAT_RANGE = 0.8
 const PITCH_LIMIT = 1.1
@@ -176,7 +176,7 @@ export function startHero(canvas: HTMLCanvasElement): HeroControls {
     const aligned = sim.lockedCount === sim.reference.length
     c.lineWidth = 1
     c.strokeStyle = colors.ref
-    c.globalAlpha = 0.16 * layerAlpha
+    c.globalAlpha = 0.3 * layerAlpha
     c.beginPath()
     for (const [a, b] of sim.wireEdges) {
       c.moveTo(projWireRef[a].x, projWireRef[a].y)
@@ -185,7 +185,7 @@ export function startHero(canvas: HTMLCanvasElement): HeroControls {
     c.stroke()
 
     c.strokeStyle = aligned ? colors.locked : colors.src
-    c.globalAlpha = (aligned ? 0.3 : 0.2) * layerAlpha
+    c.globalAlpha = (aligned ? 0.55 : 0.4) * layerAlpha
     c.beginPath()
     for (const [a, b] of sim.wireEdges) {
       c.moveTo(projWireSrc[a].x, projWireSrc[a].y)
@@ -313,7 +313,7 @@ export function startHero(canvas: HTMLCanvasElement): HeroControls {
 
   const onPointerDown = (e: PointerEvent): void => {
     // Links and buttons in the hero keep their normal behavior
-    if (e.button !== 0 || (e.target as Element).closest('a, button, summary, .hero__copy, .hero__study')) return
+    if (e.button !== 0 || (e.target as Element).closest('a, button, .hero__copy')) return
     dragging = true
     yawVel = 0
     pitchVel = 0

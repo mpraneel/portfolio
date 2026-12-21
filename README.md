@@ -26,7 +26,7 @@ The motion check exercises the hero renderer’s pause, visibility, reduced-moti
 
 `src/data.ts` holds the corrected project, employment, research, and teaching content from production and also feeds the public print résumé. Source CVs live in `public/`, which is deliberately excluded from Vite’s deploy assets. Only reviewed assets in `static/` are copied to the build. The private CVs and older PDF résumés must never be published.
 
-The hero illustrates registration on a lightweight Stanford bunny mesh and contains the only continuous animation. It uses native page scrolling with no pin, forced pause, or scroll takeover. The geometry can be paused and stops when offscreen, when the tab is hidden, or when reduced motion is enabled. Project figures use main’s synthetic surface comparison, keyboard-operable robot-arm control, and pipeline SVG. Reading sections have no background particle field.
+The hero illustrates ICP registration on an icosahedron point cloud and contains the only continuous animation. It uses native page scrolling with no pin, forced pause, or scroll takeover. The geometry can be paused and stops when offscreen, when the tab is hidden, or when reduced motion is enabled. Project figures use main’s synthetic surface comparison, keyboard-operable robot-arm control, and pipeline SVG. Reading sections have no background particle field.
 
 ## Deployment
 
@@ -40,4 +40,4 @@ Builds and publishes `dist/` to the `gh-pages` branch for the root custom domain
 
 Projects and Experience use the production component layouts from `main`, with section-scoped styles mapped to the black/electric-purple theme. About includes Skills, and Contact keeps the approved production wording and composition. Section headings stay plain. The existing hero, registration gradient, navigation, section order, and shared styles are preserved.
 
-The hero’s information disclosure links to Mesh Alignment Engine and credits the Stanford Computer Graphics Laboratory. Regenerate its display mesh with `python3 scripts/generate-bunny.py /path/to/BunnyMesh.ply`.
+The hero’s information disclosure explains the registration schematic and links to Mesh Alignment Engine.

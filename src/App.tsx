@@ -1,74 +1,48 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
 import About from './components/About'
 import Projects from './components/Projects'
 import Experience from './components/Experience'
-import Skills from './components/Skills'
 import Contact from './components/Contact'
-import { startField, type Field } from './scene/field'
-import { ScrollTrigger, reducedMotion, scrollToHash, setupReveals, startSmoothScroll } from './motion/motion'
+import Resume from './components/Resume'
+import { scrollToHash } from './motion/motion'
 
 export default function App() {
-  const fieldRef = useRef<HTMLCanvasElement>(null)
-  const [field, setField] = useState<Field | null>(null)
-
-  // The page-wide point field behind everything
   useEffect(() => {
-    const canvas = fieldRef.current
-    if (!canvas) return
-    const f = startField(canvas, reducedMotion())
-    setField(f)
-    return () => {
-      f.destroy()
-      setField(null)
+    document.documentElement.dataset.enhanced = 'true'
+    // Preserve links from both previously deployed versions.
+    const migrateHash = () => {
+      const old = window.location.hash
+      const name = old.replace(/^#\/?/, '')
+      const hash = name === 'work' ? '#projects' : name ? `#${name}` : ''
+      if (hash && hash !== old) history.replaceState(null, '', hash)
+      if (hash) scrollToHash(hash)
     }
-  }, [])
-
-  // Smooth scroll, in-page links through it, and line reveals once
-  // the fonts are in (lines are measured from the real glyphs)
-  useEffect(() => {
-    ScrollTrigger.config({ ignoreMobileResize: true })
-    const stopScroll = startSmoothScroll()
-
-    const onClick = (e: MouseEvent): void => {
-      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]')
-      if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return
-      e.preventDefault()
-      scrollToHash(a.getAttribute('href')!)
-    }
-    document.addEventListener('click', onClick)
-
-    let cancelled = false
-    let stopReveals = (): void => undefined
-    document.fonts.ready.then(() => {
-      if (cancelled) return
-      stopReveals = setupReveals()
-      ScrollTrigger.refresh()
-    })
-
-    return () => {
-      cancelled = true
-      stopReveals()
-      document.removeEventListener('click', onClick)
-      stopScroll()
-    }
+    migrateHash()
+    window.addEventListener('hashchange', migrateHash)
+    return () => window.removeEventListener('hashchange', migrateHash)
   }, [])
 
   return (
     <>
-      <canvas ref={fieldRef} className="field" aria-hidden="true" />
+      <a className="skip-link" href="#main">Skip to content</a>
       <Nav />
       <div className="page">
-        <main>
-          <Hero field={field} />
+        <main id="main" tabIndex={-1}>
+          <Hero />
           <About />
           <Projects />
           <Experience />
-          <Skills />
+          <Contact />
         </main>
-        <Contact />
+        <footer className="site-footer wrap">
+          <p>© {new Date().getFullYear()} Praneel Magapu</p>
+          <a href="https://github.com/mpraneel/portfolio" target="_blank" rel="noreferrer">View source ↗</a>
+          <a href="#top">Back to top ↑</a>
+        </footer>
       </div>
+      <Resume />
     </>
   )
 }

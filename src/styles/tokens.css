@@ -6,31 +6,24 @@
 :root {
   color-scheme: dark;
 
-  /* ---- Color ---------------------------------------------------- */
-  --ink: #0b0d10;          /* page base */
-  --surface: #12151a;      /* raised areas, used sparingly */
-  --hairline: #1f242b;     /* 1px rules in place of boxes */
+  /* Black frame, electric purple accents, and pale lavender text links. */
+  --ink: #101114;
+  --surface: rgba(235, 221, 255, 0.04);
+  --hairline: rgba(133, 139, 152, 0.24);
+  --text: #FFFFFF;
+  --text-2: #858B98;
+  --accent: #8A3FFC;
+  --link: #EBDDFF;
+  --accent-ink: #FFFFFF;
 
-  --text: #e8e6e1;         /* primary, 15.6:1 on ink */
-  --text-2: #8b919a;       /* secondary, 6.1:1 on ink */
-
-  --accent: #5be0cf;       /* radar teal, 12.0:1 on ink. Used only for links,
-                              the active nav item, focus, and converged points */
-  --accent-ink: #0b0d10;   /* text drawn on the accent (selection) */
-
-  /* ---- Canvas: point cloud ------------------------------------ */
-  /* The hero reads these at startup. --pt-src and --pt-far must stay
-     6-digit hex because render.ts interpolates between them. */
-  --pt-ref: rgba(139, 145, 154, 0.42);    /* target cloud, quiet gray */
-  /* Points read as switched off until they align, then light up: dim
-     slate far from their target, muted teal close to it, and the full
-     accent only once locked */
-  --pt-src: #2a8a80;                      /* low residual: muted teal */
-  --pt-far: #3b4f57;                      /* high residual: dim slate */
-  --pt-locked: #5be0cf;                   /* locked: full accent */
-  --pt-line: rgba(91, 224, 207, 0.2);     /* correspondence lines */
-  --pt-ambient: rgba(139, 145, 154, 0.45);/* background field */
-  --pt-link: rgba(139, 145, 154, 0.1);    /* links between field points */
+  /* Preserve the original residual gradient: dim while displaced,
+     muted purple as points converge, bright violet only once locked.
+     Source and far remain six-digit hex for the renderer's color ramp. */
+  --pt-ref: rgba(133, 139, 152, 0.6);
+  --pt-src: #8053B8;
+  --pt-far: #40354F;
+  --pt-locked: #B98AFF;
+  --pt-line: rgba(138, 63, 252, 0.22);
 
   --nav-bg: var(--ink);                   /* solid fill, no blur */
 
@@ -82,7 +75,7 @@
   --radius: 0;                 /* square everywhere; focus ring gets 2px */
 
   /* ---- Motion -------------------------------------------------- */
-  /* One curve for everything. GSAP uses the same values from motion.ts. */
+  /* Shared easing for interface transitions. */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-short: 200ms;          /* hover, focus */
   --dur-reveal: 800ms;         /* text reveal per line */

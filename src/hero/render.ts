@@ -1,16 +1,5 @@
-/*
-  Full-bleed hero scene renderer.
-
-  Two layers on one canvas:
-  1. An ambient particle field spanning the hero, with links drawn
-     between nearby particles and toward the cursor, which gently
-     repels them. This is the interactive background.
-  2. The ICP bunny registration, depth-shaded, sitting right of
-     center on wide screens and centered below the copy on narrow.
-
-  Owns the animation loop, projection, pointer tilt, theme colors,
-  reduced motion, and tab visibility. Returns a cleanup function.
-*/
+/* Hero-only registration study. No ambient particles or scroll-driven takeover.
+   Animation stops while paused, offscreen, or in a hidden tab. */
 
 import { IcpSim, LOCK_TOL, type Vec3 } from './icp'
 
@@ -26,18 +15,12 @@ const TILT_LERP = 0.06
 const DRAG_SENS = 0.0075
 const INERTIA_DECAY = 0.94
 
-const LINK_DIST = 110
-const CURSOR_LINK_DIST = 170
-const CURSOR_PUSH = 60
-
 interface Colors {
   ref: string
   src: string
   far: string
   locked: string
   line: string
-  ambient: string
-  link: string
 }
 
 function readColors(): Colors {
@@ -49,8 +32,6 @@ function readColors(): Colors {
     far: v('--pt-far'),
     locked: v('--pt-locked'),
     line: v('--pt-line'),
-    ambient: v('--pt-ambient'),
-    link: v('--pt-link'),
   }
 }
 
@@ -84,30 +65,14 @@ interface Projected {
   depth: number
 }
 
-interface Particle {
-  x: number
-  y: number
-  vx: number
-  vy: number
+export interface HeroControls {
+  setPaused(paused: boolean): void
+  destroy(): void
 }
 
-/* Read-only view of the source cloud as last drawn, in canvas pixels.
-   Used by the page's exit transition to pick up these exact points;
-   it does not affect the simulation or the drawing. */
-export interface HeroSnapshot {
-  x: Float32Array
-  y: Float32Array
-  depth: Float32Array
-  locked: Uint8Array
-}
-
-export interface HeroTap {
-  snapshot?: () => HeroSnapshot
-}
-
-export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void {
+export function startHero(canvas: HTMLCanvasElement): HeroControls {
   const ctx = canvas.getContext('2d')
-  if (!ctx) return () => undefined
+  if (!ctx) return { setPaused() {}, destroy() {} }
 
   const sim = new IcpSim()
   const colors = readColors()
@@ -140,6 +105,8 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
   let raf = 0
   let last = 0
   let running = false
+  let paused = false
+  let visible = false
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -148,21 +115,6 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
   const projWireRef: Projected[] = sim.wireRef.map(() => ({ x: 0, y: 0, scale: 1, depth: 0 }))
   const projWireSrc: Projected[] = sim.wireSrc.map(() => ({ x: 0, y: 0, scale: 1, depth: 0 }))
 
-  let particles: Particle[] = []
-
-  function seedParticles(): void {
-    const target = Math.max(36, Math.min(96, Math.round((width * height) / 16000)))
-    particles = []
-    for (let i = 0; i < target; i++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.18,
-        vy: (Math.random() - 0.5) * 0.18,
-      })
-    }
-  }
-
   function resize(): void {
     const rect = canvas.getBoundingClientRect()
     dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
@@ -170,7 +122,6 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
     height = rect.height
     canvas.width = Math.round(width * dpr)
     canvas.height = Math.round(height * dpr)
-    seedParticles()
   }
 
   function wide(): boolean {
@@ -191,85 +142,16 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
     const s = FOCAL / (FOCAL + z2)
     const unit = wide()
       ? Math.min(width * 0.42, height * 0.86) * 0.45
-      : Math.min(width, height) * 0.32
+      : Math.min(width * 0.3, 125)
     const centerX = wide() ? width * 0.7 : width * 0.5
-    const centerY = wide() ? height * 0.52 : height * 0.6
+    const centerY = wide() ? height * 0.52 : Math.max(height * 0.72, height - 210)
 
-    // Canvas y runs downward, so flip to keep the bunny upright
+    // Canvas y runs downward; flip to keep the study upright.
     out.x = centerX + x1 * s * unit
     out.y = centerY - y2 * s * unit
     out.scale = s
     // 0 far, 1 near, used for depth shading
     out.depth = Math.max(0, Math.min(1, (1.4 - z2) / 2.8))
-  }
-
-  function updateParticles(dt: number): void {
-    const f = dt / 16.7
-    for (const p of particles) {
-      p.x += p.vx * f
-      p.y += p.vy * f
-
-      // Gentle push away from the cursor
-      const dx = p.x - cursorX
-      const dy = p.y - cursorY
-      const d2 = dx * dx + dy * dy
-      if (d2 < CURSOR_PUSH * CURSOR_PUSH && d2 > 0.01) {
-        const d = Math.sqrt(d2)
-        const push = ((CURSOR_PUSH - d) / CURSOR_PUSH) * 0.06 * f
-        p.x += (dx / d) * push * 10
-        p.y += (dy / d) * push * 10
-      }
-
-      if (p.x < -10) p.x = width + 10
-      if (p.x > width + 10) p.x = -10
-      if (p.y < -10) p.y = height + 10
-      if (p.y > height + 10) p.y = -10
-    }
-  }
-
-  function drawParticles(): void {
-    const c = ctx!
-    c.lineWidth = 1
-
-    c.strokeStyle = colors.link
-    for (let i = 0; i < particles.length; i++) {
-      const a = particles[i]
-      for (let j = i + 1; j < particles.length; j++) {
-        const b = particles[j]
-        const dx = a.x - b.x
-        const dy = a.y - b.y
-        const d2 = dx * dx + dy * dy
-        if (d2 < LINK_DIST * LINK_DIST) {
-          c.globalAlpha = (1 - Math.sqrt(d2) / LINK_DIST) * 0.5
-          c.beginPath()
-          c.moveTo(a.x, a.y)
-          c.lineTo(b.x, b.y)
-          c.stroke()
-        }
-      }
-
-      // Links reaching toward the cursor read as interactivity
-      const dxc = a.x - cursorX
-      const dyc = a.y - cursorY
-      const dc2 = dxc * dxc + dyc * dyc
-      if (dc2 < CURSOR_LINK_DIST * CURSOR_LINK_DIST) {
-        c.globalAlpha = (1 - Math.sqrt(dc2) / CURSOR_LINK_DIST) * 0.6
-        c.strokeStyle = colors.line
-        c.beginPath()
-        c.moveTo(a.x, a.y)
-        c.lineTo(cursorX, cursorY)
-        c.stroke()
-        c.strokeStyle = colors.link
-      }
-    }
-
-    c.globalAlpha = 1
-    c.fillStyle = colors.ambient
-    for (const p of particles) {
-      c.beginPath()
-      c.arc(p.x, p.y, 1.4, 0, Math.PI * 2)
-      c.fill()
-    }
   }
 
   function drawCloud(): void {
@@ -286,8 +168,7 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
       project(sim.wireSrc[i], projWireSrc[i], rx, ry)
     }
 
-    // On narrow screens the cloud sits behind copy, so keep it quiet
-    const layerAlpha = wide() ? 1 : 0.55
+    const layerAlpha = wide() ? 1 : 0.8
 
     // Wireframes first so points sit on top. The reference frame is
     // a quiet ghost; the source frame moves with the cloud and takes
@@ -338,8 +219,8 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
       c.fill()
     }
 
-    // Source cloud: moving points colored by residual, near points
-    // amber and far points shifted toward coral, bucketed by ramp
+    // As in the original renderer, each point's residual drives the ramp
+    // from dim violet to muted purple. Locked points light up separately.
     for (let i = 0; i < projSrc.length; i++) {
       const t = Math.min(Math.max((sim.dist[i] - LOCK_TOL) / HEAT_RANGE, 0), 1)
       heatIdx[i] = Math.round(t * (RAMP_STEPS - 1))
@@ -374,7 +255,6 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
   function draw(): void {
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx!.clearRect(0, 0, width, height)
-    drawParticles()
     drawCloud()
   }
 
@@ -394,14 +274,13 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
       pitchVel *= INERTIA_DECAY
     }
 
-    updateParticles(dt)
     sim.update(dt)
     draw()
     raf = requestAnimationFrame(frame)
   }
 
   function start(): void {
-    if (running || reduced.matches) return
+    if (running || reduced.matches || paused || !visible || document.hidden) return
     running = true
     last = performance.now()
     raf = requestAnimationFrame(frame)
@@ -421,6 +300,8 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
     if (reduced.matches) {
       stop()
       renderStatic()
+    } else if (paused || !visible || document.hidden) {
+      stop()
     } else {
       start()
     }
@@ -432,7 +313,7 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
 
   const onPointerDown = (e: PointerEvent): void => {
     // Links and buttons in the hero keep their normal behavior
-    if ((e.target as Element).closest('a, button')) return
+    if (e.button !== 0 || (e.target as Element).closest('a, button, .hero__copy')) return
     dragging = true
     yawVel = 0
     pitchVel = 0
@@ -503,38 +384,34 @@ export function startHero(canvas: HTMLCanvasElement, tap?: HeroTap): () => void 
   document.addEventListener('visibilitychange', onVisibility)
   reduced.addEventListener('change', onMotionChange)
 
-  if (tap) {
-    tap.snapshot = () => {
-      const n = projSrc.length
-      const out: HeroSnapshot = {
-        x: new Float32Array(n),
-        y: new Float32Array(n),
-        depth: new Float32Array(n),
-        locked: new Uint8Array(n),
-      }
-      for (let i = 0; i < n; i++) {
-        out.x[i] = projSrc[i].x
-        out.y[i] = projSrc[i].y
-        out.depth[i] = projSrc[i].depth
-        out.locked[i] = sim.locked[i] ? 1 : 0
-      }
-      return out
-    }
-  }
+  const intersectionObserver = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    applyMotionPreference()
+  })
+  intersectionObserver.observe(canvas)
 
   resize()
+  draw()
   applyMotionPreference()
-  if (reduced.matches) renderStatic()
 
-  return () => {
-    stop()
-    resizeObserver.disconnect()
-    tiltTarget.removeEventListener('pointerdown', onPointerDown as EventListener)
-    tiltTarget.removeEventListener('pointermove', onPointerMove as EventListener)
-    tiltTarget.removeEventListener('pointerup', onPointerUp)
-    tiltTarget.removeEventListener('pointercancel', onPointerUp)
-    tiltTarget.removeEventListener('pointerleave', onPointerLeave)
-    document.removeEventListener('visibilitychange', onVisibility)
-    reduced.removeEventListener('change', onMotionChange)
+  return {
+    setPaused(value) {
+      paused = value
+      yawVel = 0
+      pitchVel = 0
+      applyMotionPreference()
+    },
+    destroy() {
+      stop()
+      intersectionObserver.disconnect()
+      resizeObserver.disconnect()
+      tiltTarget.removeEventListener('pointerdown', onPointerDown as EventListener)
+      tiltTarget.removeEventListener('pointermove', onPointerMove as EventListener)
+      tiltTarget.removeEventListener('pointerup', onPointerUp)
+      tiltTarget.removeEventListener('pointercancel', onPointerUp)
+      tiltTarget.removeEventListener('pointerleave', onPointerLeave)
+      document.removeEventListener('visibilitychange', onVisibility)
+      reduced.removeEventListener('change', onMotionChange)
+    },
   }
 }

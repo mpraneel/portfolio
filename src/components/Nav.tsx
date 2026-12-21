@@ -1,18 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { GitHubIcon, LinkedInIcon, ResumeIcon } from './Icons'
-import { getLenis, reducedMotion } from '../motion/motion'
 import './nav.css'
 
 const LINKS = [
   { label: 'About', href: '#about' },
   { label: 'Projects', href: '#projects' },
   { label: 'Experience', href: '#experience' },
-  { label: 'Skills', href: '#skills' },
   { label: 'Contact', href: '#contact' },
 ]
 
 export default function Nav() {
   const [open, setOpen] = useState(false)
+  const headerRef = useRef<HTMLElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
   const [active, setActive] = useState<string | null>(null)
   const [solid, setSolid] = useState(false)
 
@@ -32,13 +32,7 @@ export default function Nav() {
       if (window.scrollY + window.innerHeight >= doc.scrollHeight - 4) current = ids[ids.length - 1]
       setActive(current)
 
-      // Transparent over the hero and its exit; solid once content arrives.
-      // Without the exit (reduced motion) the hero copy scrolls under the
-      // bar, so it turns solid as soon as the page moves.
-      const about = document.querySelector('#about')
-      const navH = parseFloat(getComputedStyle(doc).getPropertyValue('--nav-h')) || 56
-      const reached = !!about && about.getBoundingClientRect().top <= navH
-      setSolid(reached || (reducedMotion() && window.scrollY > 4))
+      setSolid(window.scrollY > 8)
     }
     const onScroll = (): void => {
       if (!raf) raf = requestAnimationFrame(update)
@@ -53,25 +47,52 @@ export default function Nav() {
     }
   }, [])
 
-  // The open menu holds the page still and closes on escape
+  // On mobile the sheet temporarily owns focus. Restore both focus and
+  // page scrolling when it closes, including Escape and desktop resizing.
   useEffect(() => {
     if (!open) return
-    const lenis = getLenis()
-    lenis?.stop()
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false)
+    const page = document.querySelector<HTMLElement>('.page')
+    const previousInert = page?.inert ?? false
+    const overflow = document.body.style.overflow
+    if (page) page.inert = true
+    document.body.style.overflow = 'hidden'
+    headerRef.current?.querySelector<HTMLAnchorElement>('.nav__link')?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setOpen(false)
+        toggleRef.current?.focus()
+      }
+      if (event.key === 'Tab') {
+        const items = Array.from(headerRef.current?.querySelectorAll<HTMLElement>('a[href], button') ?? [])
+          .filter((el) => el.getClientRects().length > 0)
+        const first = items[0]
+        const last = items[items.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first?.focus()
+        }
+      }
     }
+    const breakpoint = window.matchMedia('(max-width: 760px)')
+    const onResize = () => { if (!breakpoint.matches) setOpen(false) }
     window.addEventListener('keydown', onKey)
+    breakpoint.addEventListener('change', onResize)
     return () => {
-      lenis?.start()
+      if (page) page.inert = previousInert
+      document.body.style.overflow = overflow
       window.removeEventListener('keydown', onKey)
+      breakpoint.removeEventListener('change', onResize)
     }
   }, [open])
 
   return (
-    <header className={`nav ${solid || open ? 'is-solid' : ''}`}>
+    <header ref={headerRef} className={`nav ${solid || open ? 'is-solid' : ''}`}>
       <div className="nav__inner wrap">
-        <a className="nav__brand" href="#top" aria-label="Praneel Magapu, back to top">
+        <a className="nav__brand" href="#top" aria-label="Praneel Magapu, back to top" onClick={() => setOpen(false)}>
           pm
         </a>
 
@@ -81,7 +102,7 @@ export default function Nav() {
               key={l.href}
               href={l.href}
               className="nav__link"
-              aria-current={active === l.href ? 'true' : undefined}
+              aria-current={active === l.href ? 'location' : undefined}
               onClick={() => setOpen(false)}
             >
               {l.label}
@@ -110,17 +131,16 @@ export default function Nav() {
           >
             <LinkedInIcon size={18} />
           </a>
-          <a
-            className="nav__icon"
-            href="/Praneel_Magapu_Resume.pdf"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Resume PDF"
-            title="Resume"
+          <button
+            className="nav__icon print-action"
+            onClick={() => { setOpen(false); window.print() }}
+            aria-label="Print résumé"
+            title="Print résumé"
           >
             <ResumeIcon size={18} />
-          </a>
+          </button>
           <button
+            ref={toggleRef}
             className="nav__burger"
             onClick={() => setOpen(!open)}
             aria-expanded={open}

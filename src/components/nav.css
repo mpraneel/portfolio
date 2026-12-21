@@ -49,7 +49,11 @@
 }
 
 .nav__link[aria-current] {
-  color: var(--accent);
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
 }
 
 .nav__actions {
@@ -146,4 +150,16 @@
     padding-block: var(--space-4);
     border-bottom: var(--rule);
   }
+}
+
+.nav__brand, .nav__link, .nav__icon { min-height: 44px; display: inline-flex; align-items: center; }
+.nav__icon { min-width: 44px; justify-content: center; padding: 0; margin: 0; }
+.nav__actions { gap: 12px; }
+.nav__burger { width: 44px; height: 44px; margin: 0; }
+.nav__burger-bar { left: 12px; right: 12px; }
+.nav__burger-bar:first-child { top: 18px; }
+.nav__burger-bar:last-child { top: 25px; }
+@media (max-width: 760px) {
+  .nav__actions { gap: 4px; }
+  .nav__links { overflow-y: auto; overscroll-behavior: contain; }
 }

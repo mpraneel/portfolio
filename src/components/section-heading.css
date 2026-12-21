@@ -1,0 +1,45 @@
+/* One heading treatment for every section below the unchanged hero. */
+.section-heading__label {
+  margin: 0 0 24px;
+  font: 400 11px/1.6 var(--font-mono);
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  color: var(--link);
+}
+
+.section-heading__title {
+  margin: 0;
+  font-size: clamp(36px, 3.8vw, 56px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.section-heading--with-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 80px;
+  margin-bottom: 64px;
+}
+
+.section-heading__intro {
+  padding-top: 42px;
+  max-width: 440px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-2);
+}
+
+@media (max-width: 1000px) {
+  .section-heading--with-intro { gap: 40px; }
+}
+
+@media (max-width: 760px) {
+  .section-heading--with-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin-bottom: 40px;
+  }
+  .section-heading__intro { padding-top: 0; }
+}

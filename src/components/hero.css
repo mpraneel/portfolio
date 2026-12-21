@@ -13,15 +13,16 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  cursor: grab;
+  cursor: default;
   touch-action: pan-y;
+  mask-image: linear-gradient(90deg, transparent 44%, #000 56%);
 }
 
 .hero__canvas.is-grabbing {
   cursor: grabbing;
 }
 
-/* The copy floats over the canvas without blocking drags */
+/* Keep the study clear of the text while preserving its wide composition. */
 .hero__inner {
   position: relative;
   pointer-events: none;
@@ -30,6 +31,7 @@
 .hero__copy {
   max-width: 36rem;
   user-select: text;
+  pointer-events: auto;
 }
 
 .hero__copy a {
@@ -56,9 +58,20 @@
 
 .hero__links {
   display: flex;
+  align-items: center;
   gap: var(--space-6);
   margin-top: var(--space-7);
   font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+}
+
+.hero__links > a:first-child {
+  padding: 10px 18px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.hero__links > a:first-child:hover {
+  text-decoration-color: currentColor;
 }
 
 .hero__stack {
@@ -71,79 +84,20 @@
   pointer-events: none;
 }
 
-/* Caption under the scene the field draws, centered beneath it. The
-   vertical placement mirrors sceneRect() in src/scene/field.ts. */
-.hero__tile-caption {
-  --tile: min(62vw, 66vh);
-  position: absolute;
-  left: var(--grid-margin);
-  right: var(--grid-margin);
-  top: calc(46% + var(--tile) / 2 + var(--space-4));
-  text-align: center;
-  text-wrap: balance;
-  opacity: 0;
-  pointer-events: none;
-}
 
-.hero__legend {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  column-gap: var(--space-4);
-  margin-top: var(--space-1);
-}
-
-.hero__legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* Legend keys: the same marks the scene is drawn with */
-.hero__key {
-  width: 6px;
-  height: 6px;
-}
-
-.hero__key--accent {
-  background: var(--accent);
-}
-
-.hero__key--gray {
-  background: var(--text-2);
-  opacity: 0.5;
-}
-
-/* Kept whole where there is room; free to wrap on a phone */
-@media (min-width: 640px) {
-  .hero__legend-note {
-    white-space: nowrap;
-  }
-}
-
-@media (max-width: 639px) {
-  .hero__tile-caption {
-    --tile: min(100vw - 40px, 56vh);
-    top: calc(44% + var(--tile) / 2 + var(--space-4));
-  }
-}
-
+.hero__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hero__pause { pointer-events: auto; min-height: 44px; text-transform: none; color: var(--text-2); }
+.hero__pause:hover { color: var(--text); }
+.hero__copy button { pointer-events: auto; }
 @media (max-width: 880px) {
-  /* The cloud sits low and centered here, so the copy leads from the top */
-  .hero {
-    align-items: flex-start;
-  }
-
-  .hero__inner {
-    padding-top: calc(var(--nav-h) + var(--space-7));
-  }
-
-  .hero__links {
-    margin-top: var(--space-6);
-  }
-
-  .hero__stack {
-    margin-top: var(--space-6);
-  }
+  .hero { align-items: flex-start; min-height: 820px; }
+  .hero__canvas { mask-image: linear-gradient(transparent 48%, #000 56%, #000 88%, transparent 93%); }
+  .hero__inner { padding-top: calc(var(--nav-h) + var(--space-6)); }
+  .hero__links, .hero__stack { margin-top: var(--space-5); }
+  .hero__tagline { max-width: 30ch; }
+  .hero__foot { align-items: flex-start; flex-direction: column; gap: 0; bottom: 16px; }
+}
+@media (max-width: 360px) {
+  .hero__name { font-size: 3rem; }
+  .hero__tagline { font-size: 1.25rem; }
 }

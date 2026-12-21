@@ -1,0 +1,77 @@
+.resume {
+  display: none;
+}
+@media print {
+  html, body {
+    background: #fff;
+    color: #111;
+    color-scheme: light;
+  }
+  .resume h1, .resume h2, .resume h3 {
+    color: #111;
+  }
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+  body > #root > :not(.resume) {
+    display: none !important;
+  }
+  .resume {
+    display: block;
+    font:
+      9.5pt/1.45 Arial,
+      sans-serif;
+    color: #111;
+  }
+  .resume header {
+    border-bottom: 1px solid #999;
+    padding-bottom: 12px;
+  }
+  .resume h1 {
+    font:
+      600 26pt/1.2 Arial,
+      sans-serif;
+    letter-spacing: -0.04em;
+    margin-bottom: 8px;
+  }
+  .resume h2 {
+    font:
+      600 13pt/1.2 Arial,
+      sans-serif;
+    letter-spacing: 0;
+    margin: 18px 0 10px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #ccc;
+  }
+  .resume h3 {
+    font:
+      600 10pt/1.4 Arial,
+      sans-serif;
+    letter-spacing: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .resume h3 span {
+    font-weight: 400;
+    font-size: 9pt;
+    white-space: nowrap;
+  }
+  .resume-entry {
+    margin-bottom: 12px;
+    break-inside: avoid;
+  }
+  .resume p {
+    margin: 3px 0;
+  }
+  .resume-small {
+    font-size: 8pt;
+    color: #444;
+  }
+}
+@media print {
+  .resume h2 {
+    break-after: avoid;
+  }
+}

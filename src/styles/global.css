@@ -1,4 +1,20 @@
 @import './tokens.css';
+@import './print.css';
+
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/geist-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/geist-mono-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 *,
 *::before,
@@ -7,24 +23,7 @@
 }
 
 html {
-  scroll-padding-top: var(--nav-h);
   background: var(--ink);
-}
-
-/* Lenis drives smooth scrolling; native smooth scroll would fight it */
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-
-/* While Lenis is stopped (holding on the hero scene), native scrolling
-   such as touch momentum stops too */
-.lenis.lenis-stopped {
-  overflow: clip;
 }
 
 body {
@@ -66,13 +65,14 @@ ol {
 }
 
 a {
-  color: var(--accent);
+  color: var(--link);
   text-decoration: none;
   transition: color var(--dur-short) var(--ease);
 }
 
 a:hover {
   text-decoration: underline;
+  text-decoration-color: var(--accent);
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
@@ -119,21 +119,8 @@ svg {
   column-gap: var(--grid-gutter);
 }
 
-/* The page-wide point field: fixed, behind everything, never interactive */
-.field {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-}
-
-/* Content sits above the fixed point field */
-.page {
-  position: relative;
-  z-index: 1;
-}
+/* Reading sections have an uninterrupted background. */
+.page { position: relative; }
 
 /* A section: hairline on top, generous space, heading block then body */
 .section {
@@ -206,11 +193,6 @@ svg {
   flex: none;
 }
 
-/* Split lines get their own layer only while revealing */
-.reveal-line {
-  will-change: transform, opacity;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -218,4 +200,55 @@ svg {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Every anchor target clears the fixed navigation. */
+[id] { scroll-margin-top: calc(var(--nav-h) + 16px); }
+#top, #main { scroll-margin-top: 0; }
+main:focus { outline: none; }
+.skip-link {
+  position: fixed;
+  left: var(--grid-margin);
+  top: 8px;
+  z-index: 30;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  transform: translateY(-180%);
+}
+.skip-link:focus { transform: translateY(0); }
+.print-action, .js-action { color: var(--link); }
+.print-action:hover, .js-action:hover { text-decoration: underline; text-underline-offset: 4px; }
+summary {
+  cursor: pointer;
+  color: var(--text-2);
+  padding-block: 12px;
+  min-height: 44px;
+  font-size: var(--text-small);
+}
+summary:hover, details[open] > summary { color: var(--text); }
+details > p { color: var(--text-2); max-width: var(--measure); padding-bottom: 12px; }
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  align-items: center;
+  padding-block: 32px;
+  border-top: var(--rule);
+  color: var(--text-2);
+  font-size: var(--text-small);
+}
+.site-footer p { margin-right: auto; }
+html:not([data-enhanced]) .print-action,
+html:not([data-enhanced]) .js-action,
+html:not([data-enhanced]) .hero__pause { display: none; }
+@media (max-width: 760px) {
+  html:not([data-enhanced]) .nav { position: static; height: auto; background: var(--ink); }
+  html:not([data-enhanced]) .nav__inner { flex-wrap: wrap; padding-block: 16px; gap: 16px; }
+  html:not([data-enhanced]) .nav__links {
+    position: static; visibility: visible; opacity: 1;
+    flex-direction: row; flex-wrap: wrap; order: 3; width: 100%; padding: 0; gap: 8px 24px;
+  }
+  html:not([data-enhanced]) .nav__link { font-size: var(--text-small); padding-block: 8px; border: 0; }
+  html:not([data-enhanced]) .nav__burger { display: none; }
 }

@@ -1,94 +1,119 @@
-.timeline {
-  grid-column: 1 / -1;
-  list-style: none;
-  margin-top: var(--space-9);
+/* Main's grouped professional record, using the current purple palette. */
+.experience.section {
+  background: color-mix(in srgb, var(--ink) 94%, var(--accent));
+  color: var(--text);
+  --text-2: #B8B2C4;
+  border-block: var(--rule);
+  padding-block: 112px;
+  font-size: 17px;
+  line-height: 1.65;
 }
+.experience .mono { font: 400 11px/1.6 var(--font-mono); letter-spacing: .035em; text-transform: none; }
+.experience .eyebrow { font: 400 11px/1.6 var(--font-mono); letter-spacing: .035em; text-transform: uppercase; color: var(--link); }
+.experience h3, .experience h4 { color: var(--text); font-weight: 500; margin: 0; }
 
-/* Dates in the left three columns, role and points to the right */
-.timeline__item {
+.experience .role {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--grid-gutter);
-  padding-block: var(--space-7);
-  border-top: var(--rule);
+  grid-template-columns: 1fr 1.5fr;
+  gap: 80px;
+  border-top: 1px solid var(--hairline);
+  padding-block: 40px;
 }
-
-.timeline__item:first-child {
-  border-top: 0;
-  padding-top: 0;
+.experience .role-meta .mono {
+  color: var(--text-2);
+  margin-bottom: 16px;
 }
-
-.timeline__dates {
-  grid-column: 1 / span 3;
-  /* Sit on the title's first baseline */
-  padding-top: 0.45em;
+.experience .role-meta h3 {
+  font-size: 25px;
+  letter-spacing: -0.025em;
+  margin-bottom: 12px;
 }
-
-.timeline__body {
-  grid-column: 4 / span 8;
+.experience .role-meta > p:last-child {
+  font-size: 13px;
+  color: var(--text-2);
 }
-
-.timeline__title {
-  font-size: var(--text-h3);
+.experience .role-body h4 {
+  font-size: 22px;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+  margin-bottom: 16px;
 }
-
-.timeline__org {
-  margin-top: var(--space-1);
+.experience .role-body > p {
+  font-size: 15px;
+  color: var(--text-2);
+}
+.experience .role details {
+  margin-bottom: 0;
+}
+.experience .role-body .manuscript {
+  border-left: 2px solid var(--accent);
+  padding-left: 16px;
+  font-size: 12px;
+  margin-top: 24px;
+}
+.experience .additional {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+  padding-top: 48px;
+  border-top: 1px solid var(--hairline);
+  margin-top: 24px;
+}
+.experience .additional .eyebrow {
+  font-size: 10px;
+}
+.experience .additional h3 {
+  font-size: 21px;
+  line-height: 1.3;
+  margin-block: 16px;
+}
+.experience .additional p:last-child {
+  font-size: 14px;
   color: var(--text-2);
 }
 
-.timeline__points {
+.experience details {
+  border-block: 1px solid var(--hairline);
+  margin-block: 24px;
+}
+.experience summary {
+  cursor: pointer;
   list-style: none;
-  margin-top: var(--space-5);
-  max-width: var(--measure);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 16px 0;
+}
+.experience summary::-webkit-details-marker {
+  display: none;
+}
+.experience summary > span {
+  font-size: 18px;
+  transition: transform 0.2s;
+}
+.experience details[open] summary > span {
+  transform: rotate(45deg);
+}
+.experience details > p {
+  font-size: 14px;
   color: var(--text-2);
+  padding-bottom: 24px;
+  max-width: 65ch;
 }
 
-.timeline__points li {
-  position: relative;
-  padding-left: 1.25em;
-}
+@media (max-width: 1000px) {
+  .experience.section { padding-block: 80px; }
 
-/* A short hairline dash as the bullet */
-.timeline__points li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.8em;
-  width: 0.6em;
-  height: 1px;
-  background: var(--text-2);
-  opacity: 0.6;
+.experience .role { gap: 40px; }
 }
-
-.timeline__points li + li {
-  margin-top: var(--space-3);
-}
-
-/* A small figure under the points, sized like a thumbnail, not a hero */
-.timeline__figure {
-  margin-top: var(--space-6);
-  max-width: 420px;
-}
-
-.timeline__canvas {
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  background: var(--surface);
-}
-
-.timeline__caption {
-  margin-top: var(--space-3);
-}
-
 @media (max-width: 760px) {
-  .timeline__dates,
-  .timeline__body {
-    grid-column: 1 / -1;
-  }
+  .experience.section { padding-block: 64px; }
 
-  .timeline__dates {
-    padding-top: 0;
-    margin-bottom: var(--space-2);
-  }
+.experience .role { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 32px; }
+  .experience .role-meta .mono { margin-bottom: 12px; }
+  .experience .role-body h4 { font-size: 21px; }
+  .experience .additional { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 32px; }
+  .experience .additional h3 { margin-block: 12px; }
 }

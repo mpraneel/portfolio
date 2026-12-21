@@ -1,69 +1,69 @@
-import { ArrowIcon } from './Icons'
+import SectionHeading from './SectionHeading'
+import { useEffect, useState } from 'react'
+import { Arrow } from './Arrow'
 import './contact.css'
 
 export default function Contact() {
+  const [copied, setCopied] = useState('')
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(''), 4000)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText('pmagapu5@gmail.com')
+      setCopied('Email copied')
+    } catch {
+      setCopied('Copy unavailable. Use the email link.')
+    }
+  }
   return (
-    <footer className="section contact" id="contact">
+    <section
+      id="contact"
+      className="contact section"
+      aria-labelledby="contact-title"
+    >
       <div className="wrap">
-        <div className="grid">
-          <div className="section__head">
-            <h2 className="section__title" data-reveal>
-              Get in touch.
-            </h2>
-          </div>
-
-          <div className="contact__body">
-            <p className="contact__sub" data-reveal>
-              If you're hiring, or want to talk about anything on this page, email is the fastest way to reach me.
-            </p>
-
-            <a className="contact__email" href="mailto:pmagapu5@gmail.com">
-              pmagapu5@gmail.com
+        <SectionHeading number="04" label="Contact" id="contact-title" className="contact-heading">
+          Tell me what
+          <br />
+          your team is <em>building.</em>
+        </SectionHeading>
+        <div className="contact-body">
+          <p>
+            If your team works on systems, applied ML, or robotics, I’d like to
+            hear what you’re building.
+          </p>
+          <a className="email" href="mailto:pmagapu5@gmail.com">
+            pmagapu5@gmail.com <Arrow />
+          </a>
+          <div className="contact-actions">
+            <button className="text-link js-action" onClick={copyEmail}>
+              Copy email <span aria-hidden="true">↗</span>
+            </button>
+            <a
+              className="text-link"
+              href="https://linkedin.com/in/praneel-magapu"
+              target="_blank"
+              rel="noreferrer"
+            >
+              LinkedIn <Arrow />
             </a>
-
-            <ul className="contact__links">
-              <li>
-                <a
-                  className="link-arrow"
-                  href="https://github.com/mpraneel"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="GitHub profile"
-                >
-                  GitHub
-                  <ArrowIcon size={14} />
-                </a>
-              </li>
-              <li>
-                <a
-                  className="link-arrow"
-                  href="https://linkedin.com/in/praneel-magapu"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="LinkedIn profile"
-                >
-                  LinkedIn
-                  <ArrowIcon size={14} />
-                </a>
-              </li>
-              <li>
-                <a
-                  className="link-arrow"
-                  href="/Praneel_Magapu_Resume.pdf"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Resume PDF"
-                >
-                  Resume
-                  <ArrowIcon size={14} />
-                </a>
-              </li>
-            </ul>
+            <button className="text-link print-action" onClick={() => window.print()}>
+              Print résumé <span aria-hidden="true">↗</span>
+            </button>
           </div>
-
-          <p className="contact__fine mono">&copy; 2026 Praneel Magapu &middot; praneelmagapu.me</p>
+          <p className="copy-status" role="status">
+            {copied}
+          </p>
+          <p className="contact-meta mono">
+            Raleigh, North Carolina · U.S. Citizen
+            <br />
+            Expected graduation: May 2027
+          </p>
         </div>
       </div>
-    </footer>
+    </section>
   )
 }

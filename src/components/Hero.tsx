@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { startHero, type HeroControls } from '../hero/render'
+import HeroStudy from './HeroStudy'
 import './hero.css'
 
 export default function Hero() {
@@ -37,7 +38,7 @@ export default function Hero() {
         </div>
       </div>
       <div className="hero__foot wrap">
-        <p className="mono">ICP point cloud registration · schematic</p>
+        <HeroStudy />
         {!reduced && (
           <button
             className="hero__pause mono"

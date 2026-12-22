@@ -27,7 +27,7 @@ export default function Hero() {
       <canvas ref={canvasRef} className="hero__canvas" aria-hidden="true" />
       <div className="hero__inner wrap">
         <div className="hero__copy">
-          <p className="mono">Software Engineer</p>
+          <p className="hero__role mono">Software Engineer</p>
           <h1 className="hero__name" id="hero-title">Praneel<br />Magapu</h1>
           <p className="hero__tagline">Building software across systems and intelligence.</p>
           <p className="hero__links">

@@ -38,10 +38,15 @@
   pointer-events: auto;
 }
 
+.hero__role.mono {
+  /* Align the visible text with the name's leading glyph edge. */
+  padding-inline-start: clamp(3px, 0.1rem + 0.4vw, 8px);
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+}
+
 .hero__name {
   margin-top: var(--space-5);
-  /* Larger than the shared display size: the hero carries the page */
-  font-size: clamp(3rem, 1.6rem + 6.4vw, 8.5rem);
+  font-size: clamp(2.75rem, 1.5rem + 5.6vw, 7.5rem);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-display);
   line-height: 0.98;
@@ -98,7 +103,7 @@
   .hero__foot { align-items: flex-start; flex-direction: column; gap: 0; bottom: 16px; }
 }
 @media (max-width: 360px) {
-  .hero__name { font-size: 3rem; }
+  .hero__name { font-size: 2.75rem; }
   .hero__tagline { font-size: 1.25rem; }
 }
 
